@@ -43,17 +43,29 @@
 
     <!-- Модалка добавления -->
     <div id="add-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-        <div class="bg-white rounded-xl max-w-md w-full p-6 my-8">
+        <div class="bg-white rounded-xl max-w-lg w-full p-6 my-8">
             <h2 class="text-lg font-bold mb-4">Новый подарочный набор</h2>
             <label class="block text-sm font-medium mb-1">Название набора</label>
             <input type="text" id="new-title" placeholder="Набор Базовый №1" class="w-full border rounded-lg p-2 mb-3">
+            
             <label class="block text-sm font-medium mb-1">Фотография</label>
             <input type="file" id="new-photo" accept="image/*" class="w-full text-sm mb-3">
+            
             <label class="block text-sm font-medium mb-1">Количество на складе (шт.)</label>
             <input type="number" id="new-qty" value="1" min="0" class="w-full border rounded-lg p-2 mb-3">
+            
             <label class="block text-sm font-medium mb-1">Состав набора:</label>
+            <datalist id="product-presets">
+                <option value="ЗП ">
+                <option value="ОПР ">
+                <option value="ЗН ">
+                <option value="ЗЩ ">
+                <option value="ЗП SILCAMED BIO MEDICAL 130 г">
+                <option value="ЗН SILCAMED EXTRA FRESH">
+            </datalist>
             <div id="items-container" class="space-y-2 mb-2"></div>
-            <button type="button" onclick="addItemRow()" class="text-sm text-teal-600 font-medium mb-4">+ Добавить позицию</button>
+            <button type="button" onclick="addItemRow('')" class="text-sm text-teal-600 font-medium mb-4 hover:underline">+ Добавить позицию</button>
+            
             <div class="flex justify-end gap-2 border-t pt-4">
                 <button onclick="closeModals()" class="px-4 py-2 text-gray-600">Отмена</button>
                 <button onclick="saveNewSet()" id="btn-save" class="px-4 py-2 bg-teal-600 text-white rounded-lg">Сохранить</button>
@@ -107,9 +119,9 @@
                             <p class="font-medium text-gray-700 mb-1">Состав:</p>
                             <ul class="space-y-1">
                                 ${(set.items || []).map(item => `
-                                    <li class="flex justify-between border-b border-dashed border-gray-200 pb-1">
-                                        <span>${item.name}</span>
-                                        <span class="font-semibold">${item.count} шт.</span>
+                                    <li class="flex justify-between items-start gap-2 border-b border-dashed border-gray-200 pb-1">
+                                        <span class="break-words">${item.name}</span>
+                                        <span class="font-semibold whitespace-nowrap">${item.count} шт.</span>
                                     </li>
                                 `).join('')}
                             </ul>
@@ -151,7 +163,7 @@
 
             const items = [];
             document.querySelectorAll('.item-row').forEach(row => {
-                const name = row.querySelector('.item-name').value;
+                const name = row.querySelector('.item-name').value.trim();
                 const count = parseInt(row.querySelector('.item-count').value) || 1;
                 if (name) items.push({ name, count });
             });
@@ -182,19 +194,14 @@
             else { closeModals(); loadCatalog(); }
         }
 
-        function addItemRow(defaultName = 'Зубная паста') {
+        function addItemRow(defaultText = '') {
             const container = document.getElementById('items-container');
             const div = document.createElement('div');
             div.className = 'flex gap-2 item-row';
             div.innerHTML = `
-                <select class="item-name border rounded-lg p-2 flex-1 text-sm bg-white">
-                    <option value="Зубная паста" ${defaultName === 'Зубная паста' ? 'selected' : ''}>Зубная паста</option>
-                    <option value="Ополаскиватель (ОПР)" ${defaultName === 'Ополаскиватель (ОПР)' ? 'selected' : ''}>Ополаскиватель (ОПР)</option>
-                    <option value="Зубная нить" ${defaultName === 'Зубная нить' ? 'selected' : ''}>Зубная нить</option>
-                    <option value="Зубная щетка (ЗЩ)" ${defaultName === 'Зубная щетка (ЗЩ)' ? 'selected' : ''}>Зубная щетка (ЗЩ)</option>
-                </select>
-                <input type="number" value="1" min="1" class="item-count border rounded-lg p-2 w-16 text-sm text-center">
-                <button type="button" onclick="this.parentElement.remove()" class="text-red-400 px-2">✕</button>
+                <input type="text" list="product-presets" value="${defaultText}" placeholder="Например: ЗП SILCAMED BIO MEDICAL 130 г" class="item-name border rounded-lg p-2 flex-1 text-sm bg-white">
+                <input type="number" value="1" min="1" class="item-count border rounded-lg p-2 w-16 text-sm text-center" title="Количество в наборе">
+                <button type="button" onclick="this.parentElement.remove()" class="text-red-400 px-2 hover:text-red-600" title="Удалить строку">✕</button>
             `;
             container.appendChild(div);
         }
@@ -217,8 +224,8 @@
             document.getElementById('new-title').value = '';
             document.getElementById('new-photo').value = '';
             document.getElementById('items-container').innerHTML = '';
-            addItemRow('Зубная паста');
-            addItemRow('Зубная щетка (ЗЩ)');
+            addItemRow('ЗП ');
+            addItemRow('ЗЩ ');
             document.getElementById('add-modal').classList.remove('hidden');
         }
         function closeModals() {
