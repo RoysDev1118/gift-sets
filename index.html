@@ -41,34 +41,35 @@
         </div>
     </div>
 
-    <!-- Модалка добавления -->
-    <div id="add-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-        <div class="bg-white rounded-xl max-w-lg w-full p-6 my-8">
-            <h2 class="text-lg font-bold mb-4">Новый подарочный набор</h2>
+    <!-- Модалка добавления / редактирования -->
+    <div id="set-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 my-8">
+            <h2 id="modal-title" class="text-lg font-bold mb-4">Новый подарочный набор</h2>
+            <input type="hidden" id="edit-id" value="">
+            <input type="hidden" id="edit-current-image" value="">
+
             <label class="block text-sm font-medium mb-1">Название набора</label>
-            <input type="text" id="new-title" placeholder="Набор Базовый №1" class="w-full border rounded-lg p-2 mb-3">
-            
-            <label class="block text-sm font-medium mb-1">Фотография</label>
-            <input type="file" id="new-photo" accept="image/*" class="w-full text-sm mb-3">
-            
+            <input type="text" id="set-title" placeholder="Набор Базовый №1" class="w-full border rounded-lg p-2 mb-3">
+
+            <label class="block text-sm font-medium mb-1">Фотография <span id="photo-hint" class="text-xs text-gray-400 font-normal"></span></label>
+            <input type="file" id="set-photo" accept="image/*" class="w-full text-sm mb-3">
+
             <label class="block text-sm font-medium mb-1">Количество на складе (шт.)</label>
-            <input type="number" id="new-qty" value="1" min="0" class="w-full border rounded-lg p-2 mb-3">
-            
+            <input type="number" id="set-qty" value="1" min="0" class="w-full border rounded-lg p-2 mb-3">
+
             <label class="block text-sm font-medium mb-1">Состав набора:</label>
-            <datalist id="product-presets">
+            <datalist id="item-prefixes">
                 <option value="ЗП ">
                 <option value="ОПР ">
                 <option value="ЗН ">
                 <option value="ЗЩ ">
-                <option value="ЗП SILCAMED BIO MEDICAL 130 г">
-                <option value="ЗН SILCAMED EXTRA FRESH">
             </datalist>
             <div id="items-container" class="space-y-2 mb-2"></div>
-            <button type="button" onclick="addItemRow('')" class="text-sm text-teal-600 font-medium mb-4 hover:underline">+ Добавить позицию</button>
-            
+            <button type="button" onclick="addItemRow()" class="text-sm text-teal-600 font-medium mb-4">+ Добавить позицию</button>
+
             <div class="flex justify-end gap-2 border-t pt-4">
                 <button onclick="closeModals()" class="px-4 py-2 text-gray-600">Отмена</button>
-                <button onclick="saveNewSet()" id="btn-save" class="px-4 py-2 bg-teal-600 text-white rounded-lg">Сохранить</button>
+                <button onclick="saveSet()" id="btn-save" class="px-4 py-2 bg-teal-600 text-white rounded-lg">Сохранить</button>
             </div>
         </div>
     </div>
@@ -80,6 +81,7 @@
         
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         let isAdmin = false;
+        let catalogData = [];
 
         async function checkAuth() {
             const { data: { session } } = await db.auth.getSession();
@@ -100,12 +102,13 @@
                 grid.innerHTML = `<p class="text-red-500 col-span-full">Ошибка: ${error.message}</p>`;
                 return;
             }
-            if (!data.length) {
+            catalogData = data || [];
+            if (!catalogData.length) {
                 grid.innerHTML = `<p class="text-gray-500 col-span-full text-center py-10">Наборов пока нет.</p>`;
                 return;
             }
 
-            grid.innerHTML = data.map(set => `
+            grid.innerHTML = catalogData.map(set => `
                 <div class="bg-white rounded-2xl shadow-sm overflow-hidden flex flex-col border border-gray-100">
                     <div class="aspect-square bg-gray-200 relative">
                         <img src="${set.image_url || 'https://placehold.co/400x400?text=Нет+фото'}" alt="${set.title}" class="w-full h-full object-cover">
@@ -117,7 +120,7 @@
                         <h3 class="font-bold text-lg mb-2">${set.title}</h3>
                         <div class="text-sm text-gray-600 mb-4 flex-1">
                             <p class="font-medium text-gray-700 mb-1">Состав:</p>
-                            <ul class="space-y-1">
+                            <ul class="space-y-1.5">
                                 ${(set.items || []).map(item => `
                                     <li class="flex justify-between items-start gap-2 border-b border-dashed border-gray-200 pb-1">
                                         <span class="break-words">${item.name}</span>
@@ -128,12 +131,15 @@
                         </div>
                         ${isAdmin ? `
                             <div class="pt-3 border-t flex items-center justify-between bg-gray-50 -mx-4 -mb-4 px-4 py-3">
-                                <div class="flex items-center gap-2">
+                                <div class="flex items-center gap-1.5">
                                     <button onclick="updateQty(${set.id}, ${set.quantity - 1})" class="w-8 h-8 rounded-lg bg-white border font-bold hover:bg-gray-100">-</button>
-                                    <span class="font-bold w-8 text-center">${set.quantity}</span>
+                                    <span class="font-bold w-7 text-center">${set.quantity}</span>
                                     <button onclick="updateQty(${set.id}, ${set.quantity + 1})" class="w-8 h-8 rounded-lg bg-white border font-bold hover:bg-gray-100">+</button>
                                 </div>
-                                <button onclick="deleteSet(${set.id})" class="text-red-500 text-sm hover:underline">Удалить</button>
+                                <div class="flex items-center gap-3">
+                                    <button onclick="openEditModal(${set.id})" class="text-teal-600 text-sm font-medium hover:underline">Редактировать</button>
+                                    <button onclick="deleteSet(${set.id})" class="text-red-500 text-sm hover:underline">Удалить</button>
+                                </div>
                             </div>
                         ` : ''}
                     </div>
@@ -153,11 +159,13 @@
             loadCatalog();
         }
 
-        async function saveNewSet() {
+        async function saveSet() {
             const btn = document.getElementById('btn-save');
-            const title = document.getElementById('new-title').value.trim();
-            const quantity = parseInt(document.getElementById('new-qty').value) || 0;
-            const fileInput = document.getElementById('new-photo');
+            const editId = document.getElementById('edit-id').value;
+            const title = document.getElementById('set-title').value.trim();
+            const quantity = parseInt(document.getElementById('set-qty').value) || 0;
+            const fileInput = document.getElementById('set-photo');
+            let image_url = document.getElementById('edit-current-image').value;
             
             if (!title) return alert('Введите название набора');
 
@@ -169,9 +177,8 @@
             });
 
             btn.disabled = true;
-            btn.innerText = 'Загрузка...';
+            btn.innerText = 'Сохранение...';
 
-            let image_url = '';
             if (fileInput.files.length > 0) {
                 const file = fileInput.files[0];
                 const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, '')}`;
@@ -186,7 +193,15 @@
                 image_url = urlData.publicUrl;
             }
 
-            const { error } = await db.from('gift_sets').insert([{ title, image_url, items, quantity }]);
+            let error;
+            if (editId) {
+                const res = await db.from('gift_sets').update({ title, image_url, items, quantity }).eq('id', editId);
+                error = res.error;
+            } else {
+                const res = await db.from('gift_sets').insert([{ title, image_url, items, quantity }]);
+                error = res.error;
+            }
+
             btn.disabled = false;
             btn.innerText = 'Сохранить';
 
@@ -194,15 +209,33 @@
             else { closeModals(); loadCatalog(); }
         }
 
-        function addItemRow(defaultText = '') {
+        function addItemRow(defaultName = '', defaultCount = 1) {
             const container = document.getElementById('items-container');
             const div = document.createElement('div');
             div.className = 'flex gap-2 item-row';
-            div.innerHTML = `
-                <input type="text" list="product-presets" value="${defaultText}" placeholder="Например: ЗП SILCAMED BIO MEDICAL 130 г" class="item-name border rounded-lg p-2 flex-1 text-sm bg-white">
-                <input type="number" value="1" min="1" class="item-count border rounded-lg p-2 w-16 text-sm text-center" title="Количество в наборе">
-                <button type="button" onclick="this.parentElement.remove()" class="text-red-400 px-2 hover:text-red-600" title="Удалить строку">✕</button>
-            `;
+            
+            const inputName = document.createElement('input');
+            inputName.type = 'text';
+            inputName.setAttribute('list', 'item-prefixes');
+            inputName.placeholder = 'Например: ЗП SILCAMED 130 г';
+            inputName.value = defaultName;
+            inputName.className = 'item-name border rounded-lg p-2 flex-1 text-sm bg-white';
+
+            const inputCount = document.createElement('input');
+            inputCount.type = 'number';
+            inputCount.min = '1';
+            inputCount.value = defaultCount;
+            inputCount.className = 'item-count border rounded-lg p-2 w-16 text-sm text-center';
+
+            const btnRemove = document.createElement('button');
+            btnRemove.type = 'button';
+            btnRemove.className = 'text-red-400 px-2 hover:text-red-600';
+            btnRemove.innerText = '✕';
+            btnRemove.onclick = () => div.remove();
+
+            div.appendChild(inputName);
+            div.appendChild(inputCount);
+            div.appendChild(btnRemove);
             container.appendChild(div);
         }
 
@@ -220,17 +253,44 @@
         }
 
         function openLoginModal() { document.getElementById('login-modal').classList.remove('hidden'); }
+        
         function openAddModal() {
-            document.getElementById('new-title').value = '';
-            document.getElementById('new-photo').value = '';
+            document.getElementById('modal-title').innerText = 'Новый подарочный набор';
+            document.getElementById('edit-id').value = '';
+            document.getElementById('edit-current-image').value = '';
+            document.getElementById('set-title').value = '';
+            document.getElementById('set-photo').value = '';
+            document.getElementById('photo-hint').innerText = '';
+            document.getElementById('set-qty').value = 1;
             document.getElementById('items-container').innerHTML = '';
-            addItemRow('ЗП ');
-            addItemRow('ЗЩ ');
-            document.getElementById('add-modal').classList.remove('hidden');
+            addItemRow('ЗП ', 1);
+            addItemRow('ЗЩ ', 1);
+            document.getElementById('set-modal').classList.remove('hidden');
         }
+
+        function openEditModal(id) {
+            const set = catalogData.find(s => s.id === id);
+            if (!set) return;
+            document.getElementById('modal-title').innerText = 'Редактировать набор';
+            document.getElementById('edit-id').value = set.id;
+            document.getElementById('edit-current-image').value = set.image_url || '';
+            document.getElementById('set-title').value = set.title;
+            document.getElementById('set-photo').value = '';
+            document.getElementById('photo-hint').innerText = '(оставьте пустым, чтобы не менять текущее)';
+            document.getElementById('set-qty').value = set.quantity;
+            document.getElementById('items-container').innerHTML = '';
+            
+            if (set.items && set.items.length > 0) {
+                set.items.forEach(item => addItemRow(item.name, item.count));
+            } else {
+                addItemRow('', 1);
+            }
+            document.getElementById('set-modal').classList.remove('hidden');
+        }
+
         function closeModals() {
             document.getElementById('login-modal').classList.add('hidden');
-            document.getElementById('add-modal').classList.add('hidden');
+            document.getElementById('set-modal').classList.add('hidden');
         }
 
         db.channel('custom-all-channel')
