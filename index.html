@@ -66,11 +66,11 @@
         const SUPABASE_URL = 'https://wpqbevoyunmsjnnpgous.supabase.co/rest/v1/';
         const SUPABASE_KEY = 'sb_publishable_-dyZ6i8DYYOVKOK6tE1fIw_Glu_KqEF';
         
-        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         let isAdmin = false;
 
         async function checkAuth() {
-            const { data: { session } } = await supabase.auth.getSession();
+            const { data: { session } } = await db.auth.getSession();
             isAdmin = !!session;
             document.getElementById('btn-login').classList.toggle('hidden', isAdmin);
             document.getElementById('admin-panel-btns').classList.toggle('hidden', !isAdmin);
@@ -78,7 +78,7 @@
         }
 
         async function loadCatalog() {
-            const { data, error } = await supabase
+            const { data, error } = await db
                 .from('gift_sets')
                 .select('*')
                 .order('created_at', { ascending: false });
@@ -131,13 +131,13 @@
 
         async function updateQty(id, newQty) {
             if (newQty < 0) return;
-            await supabase.from('gift_sets').update({ quantity: newQty }).eq('id', id);
+            await db.from('gift_sets').update({ quantity: newQty }).eq('id', id);
             loadCatalog();
         }
 
         async function deleteSet(id) {
             if (!confirm('Точно удалить этот набор?')) return;
-            await supabase.from('gift_sets').delete().eq('id', id);
+            await db.from('gift_sets').delete().eq('id', id);
             loadCatalog();
         }
 
@@ -163,18 +163,18 @@
             if (fileInput.files.length > 0) {
                 const file = fileInput.files[0];
                 const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, '')}`;
-                const { error: uploadError } = await supabase.storage.from('photos').upload(fileName, file);
+                const { error: uploadError } = await db.storage.from('photos').upload(fileName, file);
                 if (uploadError) {
                     alert('Ошибка фото: ' + uploadError.message);
                     btn.disabled = false;
                     btn.innerText = 'Сохранить';
                     return;
                 }
-                const { data: urlData } = supabase.storage.from('photos').getPublicUrl(fileName);
+                const { data: urlData } = db.storage.from('photos').getPublicUrl(fileName);
                 image_url = urlData.publicUrl;
             }
 
-            const { error } = await supabase.from('gift_sets').insert([{ title, image_url, items, quantity }]);
+            const { error } = await db.from('gift_sets').insert([{ title, image_url, items, quantity }]);
             btn.disabled = false;
             btn.innerText = 'Сохранить';
 
@@ -202,13 +202,13 @@
         async function login() {
             const email = document.getElementById('login-email').value;
             const password = document.getElementById('login-pass').value;
-            const { error } = await supabase.auth.signInWithPassword({ email, password });
+            const { error } = await db.auth.signInWithPassword({ email, password });
             if (error) alert('Ошибка входа: ' + error.message);
             else { closeModals(); checkAuth(); }
         }
 
         async function logout() {
-            await supabase.auth.signOut();
+            await db.auth.signOut();
             checkAuth();
         }
 
@@ -226,7 +226,7 @@
             document.getElementById('add-modal').classList.add('hidden');
         }
 
-        supabase.channel('custom-all-channel')
+        db.channel('custom-all-channel')
             .on('postgres_changes', { event: '*', schema: 'public', table: 'gift_sets' }, () => loadCatalog())
             .subscribe();
 
