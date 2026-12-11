@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Каталог подарочных наборов</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans pb-12">
+
+    <header class="bg-white shadow-sm sticky top-0 z-10">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold text-teal-700">🦷 Подарочные наборы</h1>
+            <div id="auth-controls">
+                <button onclick="openLoginModal()" id="btn-login" class="text-sm text-gray-500 hover:text-teal-600 underline">Вход для админа</button>
+                <div id="admin-panel-btns" class="hidden flex gap-2">
+                    <button onclick="openAddModal()" class="bg-teal-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-teal-700">+ Добавить набор</button>
+                    <button onclick="logout()" class="bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-sm hover:bg-gray-300">Выйти</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 mt-6">
+        <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <p class="text-gray-500 col-span-full text-center py-10">Загрузка каталога...</p>
+        </div>
+    </main>
+
+    <!-- Модалка входа -->
+    <div id="login-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl max-w-sm w-full p-6">
+            <h2 class="text-lg font-bold mb-4">Вход администратора</h2>
+            <input type="email" id="login-email" placeholder="Email" class="w-full border rounded-lg p-2.5 mb-3">
+            <input type="password" id="login-pass" placeholder="Пароль" class="w-full border rounded-lg p-2.5 mb-4">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModals()" class="px-4 py-2 text-gray-600">Отмена</button>
+                <button onclick="login()" class="px-4 py-2 bg-teal-600 text-white rounded-lg">Войти</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модалка добавления -->
+    <div id="add-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 my-8">
+            <h2 class="text-lg font-bold mb-4">Новый подарочный набор</h2>
+            <label class="block text-sm font-medium mb-1">Название набора</label>
+            <input type="text" id="new-title" placeholder="Набор Базовый №1" class="w-full border rounded-lg p-2 mb-3">
+            <label class="block text-sm font-medium mb-1">Фотография</label>
+            <input type="file" id="new-photo" accept="image/*" class="w-full text-sm mb-3">
+            <label class="block text-sm font-medium mb-1">Количество на складе (шт.)</label>
+            <input type="number" id="new-qty" value="1" min="0" class="w-full border rounded-lg p-2 mb-3">
+            <label class="block text-sm font-medium mb-1">Состав набора:</label>
+            <div id="items-container" class="space-y-2 mb-2"></div>
+            <button type="button" onclick="addItemRow()" class="text-sm text-teal-600 font-medium mb-4">+ Добавить позицию</button>
+            <div class="flex justify-end gap-2 border-t pt-4">
+                <button onclick="closeModals()" class="px-4 py-2 text-gray-600">Отмена</button>
+                <button onclick="saveNewSet()" id="btn-save" class="px-4 py-2 bg-teal-600 text-white rounded-lg">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ВСТАВЬТЕ ВАШИ ДАННЫЕ ИЗ SUPABASE НИЖЕ:
+        const SUPABASE_URL = 'https://wpqbevoyunmsjnnpgous.supabase.co/rest/v1/';
+        const SUPABASE_KEY = 'sb_publishable_-dyZ6i8DYYOVKOK6tE1fIw_Glu_KqEF';
+        
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        let isAdmin = false;
+
+        async function checkAuth() {
+            const { data: { session } } = await supabase.auth.getSession();
+            isAdmin = !!session;
+            document.getElementById('btn-login').classList.toggle('hidden', isAdmin);
+            document.getElementById('admin-panel-btns').classList.toggle('hidden', !isAdmin);
+            loadCatalog();
+        }
+
+        async function loadCatalog() {
+            const { data, error } = await supabase
+                .from('gift_sets')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            const grid = document.getElementById('catalog-grid');
+            if (error) {
+                grid.innerHTML = `<p class="text-red-500 col-span-full">Ошибка: ${error.message}</p>`;
+                return;
+            }
+            if (!data.length) {
+                grid.innerHTML = `<p class="text-gray-500 col-span-full text-center py-10">Наборов пока нет.</p>`;
+                return;
+            }
+
+            grid.innerHTML = data.map(set => `
+                <div class="bg-white rounded-2xl shadow-sm overflow-hidden flex flex-col border border-gray-100">
+                    <div class="aspect-square bg-gray-200 relative">
+                        <img src="${set.image_url || 'https://placehold.co/400x400?text=Нет+фото'}" alt="${set.title}" class="w-full h-full object-cover">
+                        <div class="absolute top-3 right-3 px-3 py-1 rounded-full text-sm font-bold shadow ${set.quantity > 0 ? 'bg-white text-teal-700' : 'bg-red-500 text-white'}">
+                            ${set.quantity > 0 ? `В наличии: ${set.quantity} шт.` : 'Нет в наличии'}
+                        </div>
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col">
+                        <h3 class="font-bold text-lg mb-2">${set.title}</h3>
+                        <div class="text-sm text-gray-600 mb-4 flex-1">
+                            <p class="font-medium text-gray-700 mb-1">Состав:</p>
+                            <ul class="space-y-1">
+                                ${(set.items || []).map(item => `
+                                    <li class="flex justify-between border-b border-dashed border-gray-200 pb-1">
+                                        <span>${item.name}</span>
+                                        <span class="font-semibold">${item.count} шт.</span>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                        ${isAdmin ? `
+                            <div class="pt-3 border-t flex items-center justify-between bg-gray-50 -mx-4 -mb-4 px-4 py-3">
+                                <div class="flex items-center gap-2">
+                                    <button onclick="updateQty(${set.id}, ${set.quantity - 1})" class="w-8 h-8 rounded-lg bg-white border font-bold hover:bg-gray-100">-</button>
+                                    <span class="font-bold w-8 text-center">${set.quantity}</span>
+                                    <button onclick="updateQty(${set.id}, ${set.quantity + 1})" class="w-8 h-8 rounded-lg bg-white border font-bold hover:bg-gray-100">+</button>
+                                </div>
+                                <button onclick="deleteSet(${set.id})" class="text-red-500 text-sm hover:underline">Удалить</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function updateQty(id, newQty) {
+            if (newQty < 0) return;
+            await supabase.from('gift_sets').update({ quantity: newQty }).eq('id', id);
+            loadCatalog();
+        }
+
+        async function deleteSet(id) {
+            if (!confirm('Точно удалить этот набор?')) return;
+            await supabase.from('gift_sets').delete().eq('id', id);
+            loadCatalog();
+        }
+
+        async function saveNewSet() {
+            const btn = document.getElementById('btn-save');
+            const title = document.getElementById('new-title').value.trim();
+            const quantity = parseInt(document.getElementById('new-qty').value) || 0;
+            const fileInput = document.getElementById('new-photo');
+            
+            if (!title) return alert('Введите название набора');
+
+            const items = [];
+            document.querySelectorAll('.item-row').forEach(row => {
+                const name = row.querySelector('.item-name').value;
+                const count = parseInt(row.querySelector('.item-count').value) || 1;
+                if (name) items.push({ name, count });
+            });
+
+            btn.disabled = true;
+            btn.innerText = 'Загрузка...';
+
+            let image_url = '';
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, '')}`;
+                const { error: uploadError } = await supabase.storage.from('photos').upload(fileName, file);
+                if (uploadError) {
+                    alert('Ошибка фото: ' + uploadError.message);
+                    btn.disabled = false;
+                    btn.innerText = 'Сохранить';
+                    return;
+                }
+                const { data: urlData } = supabase.storage.from('photos').getPublicUrl(fileName);
+                image_url = urlData.publicUrl;
+            }
+
+            const { error } = await supabase.from('gift_sets').insert([{ title, image_url, items, quantity }]);
+            btn.disabled = false;
+            btn.innerText = 'Сохранить';
+
+            if (error) alert('Ошибка: ' + error.message);
+            else { closeModals(); loadCatalog(); }
+        }
+
+        function addItemRow(defaultName = 'Зубная паста') {
+            const container = document.getElementById('items-container');
+            const div = document.createElement('div');
+            div.className = 'flex gap-2 item-row';
+            div.innerHTML = `
+                <select class="item-name border rounded-lg p-2 flex-1 text-sm bg-white">
+                    <option value="Зубная паста" ${defaultName === 'Зубная паста' ? 'selected' : ''}>Зубная паста</option>
+                    <option value="Ополаскиватель (ОПР)" ${defaultName === 'Ополаскиватель (ОПР)' ? 'selected' : ''}>Ополаскиватель (ОПР)</option>
+                    <option value="Зубная нить" ${defaultName === 'Зубная нить' ? 'selected' : ''}>Зубная нить</option>
+                    <option value="Зубная щетка (ЗЩ)" ${defaultName === 'Зубная щетка (ЗЩ)' ? 'selected' : ''}>Зубная щетка (ЗЩ)</option>
+                </select>
+                <input type="number" value="1" min="1" class="item-count border rounded-lg p-2 w-16 text-sm text-center">
+                <button type="button" onclick="this.parentElement.remove()" class="text-red-400 px-2">✕</button>
+            `;
+            container.appendChild(div);
+        }
+
+        async function login() {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-pass').value;
+            const { error } = await supabase.auth.signInWithPassword({ email, password });
+            if (error) alert('Ошибка входа: ' + error.message);
+            else { closeModals(); checkAuth(); }
+        }
+
+        async function logout() {
+            await supabase.auth.signOut();
+            checkAuth();
+        }
+
+        function openLoginModal() { document.getElementById('login-modal').classList.remove('hidden'); }
+        function openAddModal() {
+            document.getElementById('new-title').value = '';
+            document.getElementById('new-photo').value = '';
+            document.getElementById('items-container').innerHTML = '';
+            addItemRow('Зубная паста');
+            addItemRow('Зубная щетка (ЗЩ)');
+            document.getElementById('add-modal').classList.remove('hidden');
+        }
+        function closeModals() {
+            document.getElementById('login-modal').classList.add('hidden');
+            document.getElementById('add-modal').classList.add('hidden');
+        }
+
+        supabase.channel('custom-all-channel')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'gift_sets' }, () => loadCatalog())
+            .subscribe();
+
+        checkAuth();
+    </script>
+</body>
+</html>
