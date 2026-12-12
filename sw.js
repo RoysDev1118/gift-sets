@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rim-plus-v2.0.0';
+const CACHE_NAME = 'rim-plus-v2.1.1';
 const ASSETS = [
   './',
   './index.html',
