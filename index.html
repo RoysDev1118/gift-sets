@@ -2,20 +2,31 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Каталог подарочных наборов</title>
+    
+    <!-- PWA настройки -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Наборы">
+    <link rel="apple-touch-icon" href="./icon.png">
+    <link rel="icon" type="image/png" href="./icon.png">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="bg-gray-100 text-gray-800 font-sans pb-12">
+<body class="bg-gray-100 text-gray-800 font-sans pb-12 select-none sm:select-auto">
 
     <header class="bg-white shadow-sm sticky top-0 z-10">
         <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
             <h1 class="text-xl font-bold text-teal-700">🦷 Подарочные наборы</h1>
-            <div id="auth-controls">
+            <div id="auth-controls" class="flex items-center gap-2">
+                <button onclick="installPWA()" id="btn-install" class="hidden bg-teal-50 text-teal-700 border border-teal-200 px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-teal-100">📲 Установить</button>
                 <button onclick="openLoginModal()" id="btn-login" class="text-sm text-gray-500 hover:text-teal-600 underline">Вход для админа</button>
                 <div id="admin-panel-btns" class="hidden flex gap-2">
-                    <button onclick="openAddModal()" class="bg-teal-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-teal-700">+ Добавить набор</button>
+                    <button onclick="openAddModal()" class="bg-teal-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-teal-700">+ Добавить</button>
                     <button onclick="logout()" class="bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-sm hover:bg-gray-300">Выйти</button>
                 </div>
             </div>
@@ -82,6 +93,31 @@
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         let isAdmin = false;
         let catalogData = [];
+        let deferredPrompt;
+
+        // Регистрация Service Worker для PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW error:', err));
+            });
+        }
+
+        // Отлов события установки PWA на Android / ПК
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('btn-install').classList.remove('hidden');
+        });
+
+        async function installPWA() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') {
+                document.getElementById('btn-install').classList.add('hidden');
+            }
+            deferredPrompt = null;
+        }
 
         async function checkAuth() {
             const { data: { session } } = await db.auth.getSession();
