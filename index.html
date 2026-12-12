@@ -59,8 +59,16 @@
             <input type="hidden" id="edit-id" value="">
             <input type="hidden" id="edit-current-image" value="">
 
-            <label class="block text-sm font-medium mb-1">Название набора</label>
-            <input type="text" id="set-title" placeholder="Набор Базовый №1" class="w-full border rounded-lg p-2 mb-3">
+            <div class="grid grid-cols-3 gap-2 mb-3">
+                <div class="col-span-1">
+                    <label class="block text-sm font-medium mb-1">Артикул</label>
+                    <input type="text" id="set-sku" placeholder="АРТ-01" class="w-full border rounded-lg p-2 uppercase">
+                </div>
+                <div class="col-span-2">
+                    <label class="block text-sm font-medium mb-1">Название набора</label>
+                    <input type="text" id="set-title" placeholder="Набор Базовый №1" class="w-full border rounded-lg p-2">
+                </div>
+            </div>
 
             <label class="block text-sm font-medium mb-1">Фотография <span id="photo-hint" class="text-xs text-gray-400 font-normal"></span></label>
             <input type="file" id="set-photo" accept="image/*" class="w-full text-sm mb-3">
@@ -119,6 +127,19 @@
             deferredPrompt = null;
         }
 
+        // Удаление старого файла фото из Storage по его публичной ссылке
+        async function deletePhotoFromStorage(imageUrl) {
+            if (!imageUrl || !imageUrl.includes('/photos/')) return;
+            try {
+                const fileName = decodeURIComponent(imageUrl.split('/photos/')[1].split('?')[0]);
+                if (fileName) {
+                    await db.storage.from('photos').remove([fileName]);
+                }
+            } catch (err) {
+                console.log('Не удалось удалить старое фото:', err);
+            }
+        }
+
         async function checkAuth() {
             const { data: { session } } = await db.auth.getSession();
             isAdmin = !!session;
@@ -148,6 +169,11 @@
                 <div class="bg-white rounded-2xl shadow-sm overflow-hidden flex flex-col border border-gray-100">
                     <div class="aspect-square bg-gray-200 relative">
                         <img src="${set.image_url || 'https://placehold.co/400x400?text=Нет+фото'}" alt="${set.title}" class="w-full h-full object-cover">
+                        ${set.sku ? `
+                            <div class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-xs font-bold bg-gray-900/75 text-white backdrop-blur-sm shadow">
+                                Арт: ${set.sku}
+                            </div>
+                        ` : ''}
                         <div class="absolute top-3 right-3 px-3 py-1 rounded-full text-sm font-bold shadow ${set.quantity > 0 ? 'bg-white text-teal-700' : 'bg-red-500 text-white'}">
                             ${set.quantity > 0 ? `В наличии: ${set.quantity} шт.` : 'Нет в наличии'}
                         </div>
@@ -191,6 +217,10 @@
 
         async function deleteSet(id) {
             if (!confirm('Точно удалить этот набор?')) return;
+            const set = catalogData.find(s => s.id === id);
+            if (set && set.image_url) {
+                await deletePhotoFromStorage(set.image_url);
+            }
             await db.from('gift_sets').delete().eq('id', id);
             loadCatalog();
         }
@@ -198,10 +228,12 @@
         async function saveSet() {
             const btn = document.getElementById('btn-save');
             const editId = document.getElementById('edit-id').value;
+            const sku = document.getElementById('set-sku').value.trim();
             const title = document.getElementById('set-title').value.trim();
             const quantity = parseInt(document.getElementById('set-qty').value) || 0;
             const fileInput = document.getElementById('set-photo');
-            let image_url = document.getElementById('edit-current-image').value;
+            const oldImageUrl = document.getElementById('edit-current-image').value;
+            let image_url = oldImageUrl;
             
             if (!title) return alert('Введите название набора');
 
@@ -227,14 +259,19 @@
                 }
                 const { data: urlData } = db.storage.from('photos').getPublicUrl(fileName);
                 image_url = urlData.publicUrl;
+
+                // Удаляем старое фото при замене на новое
+                if (oldImageUrl && oldImageUrl !== image_url) {
+                    await deletePhotoFromStorage(oldImageUrl);
+                }
             }
 
             let error;
             if (editId) {
-                const res = await db.from('gift_sets').update({ title, image_url, items, quantity }).eq('id', editId);
+                const res = await db.from('gift_sets').update({ sku, title, image_url, items, quantity }).eq('id', editId);
                 error = res.error;
             } else {
-                const res = await db.from('gift_sets').insert([{ title, image_url, items, quantity }]);
+                const res = await db.from('gift_sets').insert([{ sku, title, image_url, items, quantity }]);
                 error = res.error;
             }
 
@@ -294,6 +331,7 @@
             document.getElementById('modal-title').innerText = 'Новый подарочный набор';
             document.getElementById('edit-id').value = '';
             document.getElementById('edit-current-image').value = '';
+            document.getElementById('set-sku').value = '';
             document.getElementById('set-title').value = '';
             document.getElementById('set-photo').value = '';
             document.getElementById('photo-hint').innerText = '';
@@ -310,6 +348,7 @@
             document.getElementById('modal-title').innerText = 'Редактировать набор';
             document.getElementById('edit-id').value = set.id;
             document.getElementById('edit-current-image').value = set.image_url || '';
+            document.getElementById('set-sku').value = set.sku || '';
             document.getElementById('set-title').value = set.title;
             document.getElementById('set-photo').value = '';
             document.getElementById('photo-hint').innerText = '(оставьте пустым, чтобы не менять текущее)';
