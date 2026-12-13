@@ -1,932 +1,1462 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Склад: Наборы и РИМ</title>
-    
-    <!--
-      История версий:
-      v1.0.0 - Базовый каталог наборов + Supabase
-      v1.1.0 - Свободный ввод позиций состава
-      v1.2.0 - Редактирование карточек + PWA
-      v1.3.0 - Поле Артикул + автоудаление неиспользуемых фото из Storage
-      v2.0.0 - Разделение на вкладки (Наборы / РИМ), сжатие фото до 1200px, лайтбокс, версионирование
-      v2.1.0 - Сводный состав по группам (ЗП, ЗЩ, ОПР, ЗН, ОСВ) + раскрытие, типы/форматы РИМ, модерация (Черновики), ручная сортировка
-      v2.1.1 - Справочник типов РИМ уточнен по реальной номенклатуре
-      v2.2.0 - Мультизагрузка до 5 фото на карточку (галерея, выбор обложки, свайпы в лайтбоксе) + фильтр «Только черновики» для админа
-    -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Склад: Промо+Сопутка</title>
+<!--
+  История версий:
+  v1.0.0 - Базовый каталог наборов + Supabase
+  v1.1.0 - Свободный ввод позиций состава
+  v1.2.0 - Редактирование карточек + PWA
+  v1.3.0 - Поле Артикул + автоудаление неиспользуемых фото из Storage
+  v2.0.0 - Разделение на вкладки (Наборы / РИМ), сжатие фото до 1200px, лайтбокс, версионирование
+  v2.1.0 - Сводный состав по группам (ЗП, ЗЩ, ОПР, ЗН, ОСВ) + раскрытие, типы/форматы РИМ, модерация (Черновики), ручная сортировка
+  v2.1.1 - Справочник типов РИМ уточнен по реальной номенклатуре
+  v2.2.0 - Мультизагрузка до 5 фото на карточку (галерея, выбор обложки, свайпы в лайтбоксе) + фильтр «Только черновики» для админа
+  v3.0.0 - Стартовый хаб разделов («Склад: Промо+Сопутка»), компактная шапка с иконками, прямые ссылки (#sets / #rim), Мета-теги Open Graph
+-->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1a4b84" />
+  <meta name="description" content="Каталог подарочных наборов, рекламных и сопутствующих материалов" />
+  <meta property="og:title" content="Склад: Промо+Сопутка" />
+  <meta property="og:description" content="Актуальные остатки, фото и состав наборов, РИМ и сопутствующих материалов" />
+  <meta property="og:image" content="https://roysdev1118.github.io/promo-plus/icon.png" />
 
-    <!-- PWA настройки -->
-    <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#0f766e">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="РИМ+">
-    <link rel="apple-touch-icon" href="./icon.png">
-    <link rel="icon" type="image/png" href="./icon.png">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary: #1a4b84;
+      --primary-hover: #133863;
+      --bg: #f4f6f9;
+      --card-bg: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --success: #059669;
+      --draft-bg: #fef3c7;
+      --draft-text: #92400e;
+    }
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--primary);
+      cursor: pointer;
+      user-select: none;
+      text-decoration: none;
+    }
+    .brand:hover { opacity: 0.85; }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+    }
+    .icon-btn:hover { background: #eef2ff; border-color: #c7d2fe; }
+    .icon-btn.admin-active {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+      color: var(--success);
+    }
+    .icon-btn svg { width: 20px; height: 20px; }
+
+    /* Container */
+    main {
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      flex: 1;
+    }
+
+    /* Hub (Start Screen) */
+    .hub-container {
+      max-width: 460px;
+      margin: 28px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .hub-title {
+      text-align: center;
+      font-size: 15px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .hub-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      padding: 20px 24px;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--primary);
+      background: #ffffff;
+      border: 2px solid #dbeafe;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(26, 75, 132, 0.06);
+      transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+    }
+    .hub-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+      box-shadow: 0 6px 14px rgba(26, 75, 132, 0.12);
+    }
+    .hub-btn.coming-soon {
+      background: #f8fafc;
+      border: 2px dashed #cbd5e1;
+      color: #64748b;
+      font-size: 17px;
+      box-shadow: none;
+    }
+    .hub-btn.coming-soon:hover {
+      border-color: #94a3b8;
+      color: #475569;
+    }
+
+    /* Section Top Bar */
+    .section-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--primary);
+      cursor: pointer;
+    }
+    .back-btn:hover { background: #f1f5f9; }
+    .section-heading {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Admin Toolbar */
+    .admin-bar {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .draft-filter {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .draft-filter input { width: 17px; height: 17px; accent-color: var(--primary); }
+
+    /* Buttons */
+    .btn {
+      padding: 9px 16px;
+      border-radius: 9px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #e5e7eb; color: #374151; }
+    .btn-secondary:hover { background: #d1d5db; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-danger:hover { background: #fecaca; }
+
+    /* Grid & Cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+      position: relative;
+    }
+    .card.is-draft {
+      border: 2px dashed #f59e0b;
+      background: #fffbeb;
+    }
+    .card-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #f1f5f9;
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+    .card-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .badge-sku {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(17, 24, 39, 0.8);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .badge-qty {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    }
+    .badge-qty.zero { background: #fee2e2; color: var(--danger); }
+    .badge-draft {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: var(--draft-bg);
+      color: var(--draft-text);
+      border: 1px solid #f59e0b;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .gallery-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.55);
+      color: #fff;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gallery-prev { left: 8px; }
+    .gallery-next { right: 8px; }
+    .gallery-counter {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(0,0,0,0.65);
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .card-body {
+      padding: 14px 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .badge-format {
+      background: #e0e7ff;
+      color: #3730a3;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* Composition summary */
+    .comp-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .group-pill {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .toggle-comp-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      padding: 2px 0;
+    }
+    .comp-full {
+      list-style: none;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .comp-full li {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Admin card footer */
+    .card-admin-footer {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .qty-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .qty-btn:hover { background: #e5e7eb; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+      overflow-y: auto;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; }
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #374151;
+    }
+    .form-control {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Existing photos preview in modal */
+    .preview-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .preview-item {
+      position: relative;
+      width: 76px;
+      height: 76px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .preview-item img { width: 100%; height: 100%; object-fit: cover; }
+    .preview-del {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: rgba(220,38,38,0.9);
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      width: 20px;
+      height: 20px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .preview-main {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(26,75,132,0.85);
+      color: #fff;
+      font-size: 10px;
+      text-align: center;
+      padding: 2px;
+      cursor: pointer;
+      border: none;
+    }
+
+    /* Composition editor rows */
+    .comp-editor-row {
+      display: grid;
+      grid-template-columns: 82px 1fr 64px 32px;
+      gap: 6px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 300;
+      flex-direction: column;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 94vw;
+      max-height: 82vh;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+    .lightbox-close {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      color: #fff;
+      font-size: 32px;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+    .lightbox-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      border: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      font-size: 24px;
+      cursor: pointer;
+    }
+    .lightbox-prev { left: 14px; }
+    .lightbox-next { right: 14px; }
+    .lightbox-caption {
+      color: #e5e7eb;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .hidden { display: none !important; }
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      background: #fff;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+    }
+  </style>
 </head>
-<body class="bg-gray-100 text-gray-800 font-sans pb-16 min-h-screen flex flex-col">
+<body>
 
-    <!-- Шапка и вкладки -->
-    <header class="bg-white shadow-sm sticky top-0 z-20">
-        <div class="max-w-5xl mx-auto px-4 pt-3 pb-2 flex justify-between items-center">
-            <h1 class="text-lg sm:text-xl font-bold text-teal-700 leading-tight">📦 Склад: Наборы и РИМ</h1>
-            <div id="auth-controls" class="flex items-center gap-2">
-                <button onclick="installPWA()" id="btn-install" class="hidden bg-teal-50 text-teal-700 border border-teal-200 px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-teal-100">📲 Установить</button>
-                <button onclick="openLoginModal()" id="btn-login" class="text-sm text-gray-500 hover:text-teal-600 underline">Вход для админа</button>
-                <div id="admin-panel-btns" class="hidden flex gap-2">
-                    <button onclick="openAddModal()" id="btn-add-item" class="bg-teal-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-teal-700">+ Добавить</button>
-                    <button onclick="logout()" class="bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-sm hover:bg-gray-300">Выйти</button>
-                </div>
-            </div>
-        </div>
+<header>
+  <div class="header-inner">
+    <div class="brand" id="brandHomeBtn" title="На главный экран">
+      <span>📦 Склад: Промо+Сопутка</span>
+    </div>
+    <div class="header-actions">
+      <!-- Кнопка установки PWA (иконка) -->
+      <button class="icon-btn hidden" id="installBtn" title="Установить приложение">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+      </button>
+      <!-- Кнопка входа/профиля админа (иконка) -->
+      <button class="icon-btn" id="adminToggleBtn" title="Вход для администратора">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
 
-        <!-- Переключатель категорий -->
-        <div class="max-w-5xl mx-auto px-4 pb-2 pt-1">
-            <div class="grid grid-cols-2 gap-2 bg-gray-100 p-1 rounded-xl">
-                <button onclick="switchTab('sets')" id="tab-sets" class="py-2 px-3 rounded-lg text-sm font-bold transition bg-white text-teal-700 shadow-sm">
-                    🎁 Подарочные наборы
-                </button>
-                <button onclick="switchTab('rim')" id="tab-rim" class="py-2 px-3 rounded-lg text-sm font-bold transition text-gray-600 hover:text-gray-900">
-                    📢 РИМ
-                </button>
-            </div>
-        </div>
+<main>
+  <!-- ГЛАВНЫЙ ЭКРАН (ХАБ РАЗДЕЛОВ) -->
+  <section id="hubView" class="hub-container">
+    <div class="hub-title">Выберите раздел каталога</div>
+    <button class="hub-btn" data-open-section="sets">
+      <span>🎁</span>
+      <span>Подарочные наборы</span>
+    </button>
+    <button class="hub-btn" data-open-section="rim">
+      <span>📢</span>
+      <span>РИМ</span>
+    </button>
+    <button class="hub-btn coming-soon" id="comingSoonBtn">
+      <span>✨ Скоро: новый раздел</span>
+    </button>
+  </section>
 
-        <!-- Панель фильтра для администратора -->
-        <div id="admin-filter-bar" class="hidden max-w-5xl mx-auto px-4 pb-2.5 pt-0.5 flex items-center justify-between border-t border-gray-100">
-            <label class="inline-flex items-center gap-2 cursor-pointer select-none py-1">
-                <input type="checkbox" id="filter-drafts-only" onchange="toggleDraftFilter()" class="w-4 h-4 accent-amber-500 rounded">
-                <span class="text-xs sm:text-sm font-medium text-gray-700">📝 Только черновики</span>
-                <span id="drafts-count-badge" class="bg-amber-100 text-amber-900 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
-            </label>
-            <span id="total-count-label" class="text-xs text-gray-400"></span>
-        </div>
-    </header>
-
-    <!-- Сетка каталога -->
-    <main class="max-w-5xl mx-auto px-4 mt-5 flex-1 w-full">
-        <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            <p class="text-gray-500 col-span-full text-center py-10">Загрузка каталога...</p>
-        </div>
-    </main>
-
-    <!-- Подвал с версией релиза -->
-    <footer class="max-w-5xl mx-auto px-4 mt-10 text-center text-xs text-gray-400">
-        РИМ+ • Версия <span id="app-version-label"></span>
-    </footer>
-
-    <!-- Полноэкранный просмотр фото (Лайтбокс с галереей и свайпом) -->
-    <div id="lightbox-modal" onclick="closeLightbox(event)" class="hidden fixed inset-0 bg-black/95 z-50 flex flex-col items-center justify-between p-3 sm:p-6 select-none">
-        <div class="w-full max-w-4xl flex justify-between items-center text-white">
-            <div class="truncate pr-4">
-                <span id="lightbox-caption" class="text-sm font-medium block truncate"></span>
-                <span id="lightbox-counter" class="text-xs text-gray-400"></span>
-            </div>
-            <button onclick="closeLightbox(event, true)" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-lg font-bold shrink-0">✕</button>
-        </div>
-
-        <div id="lightbox-stage" class="relative flex-1 flex items-center justify-center w-full max-w-4xl overflow-hidden my-2">
-            <button id="lb-prev" onclick="prevLightboxPhoto(event)" class="hidden absolute left-1 sm:left-3 z-10 w-10 h-10 rounded-full bg-white/20 hover:bg-white/35 text-white text-xl font-bold flex items-center justify-center backdrop-blur-sm">‹</button>
-            <img id="lightbox-img" src="" alt="Просмотр" class="max-h-[80vh] max-w-full object-contain rounded-lg shadow-2xl">
-            <button id="lb-next" onclick="nextLightboxPhoto(event)" class="hidden absolute right-1 sm:right-3 z-10 w-10 h-10 rounded-full bg-white/20 hover:bg-white/35 text-white text-xl font-bold flex items-center justify-center backdrop-blur-sm">›</button>
-        </div>
-
-        <div class="text-center">
-            <div id="lightbox-dots" class="flex justify-center gap-1.5 mb-1.5"></div>
-            <p class="text-[11px] text-gray-400">Свайпайте или жмите стрелки для листания • Приближайте пальцами</p>
-        </div>
+  <!-- ЭКРАН ВЫБРАННОГО РАЗДЕЛА -->
+  <section id="sectionView" class="hidden">
+    <div class="section-nav">
+      <button class="back-btn" id="backToHubBtn">← В главное меню</button>
+      <h1 class="section-heading" id="sectionTitle">Подарочные наборы</h1>
     </div>
 
-    <!-- Модалка входа -->
-    <div id="login-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-xl max-w-sm w-full p-6">
-            <h2 class="text-lg font-bold mb-4">Вход администратора</h2>
-            <input type="email" id="login-email" placeholder="Email" class="w-full border rounded-lg p-2.5 mb-3">
-            <input type="password" id="login-pass" placeholder="Пароль" class="w-full border rounded-lg p-2.5 mb-4">
-            <div class="flex justify-end gap-2">
-                <button onclick="closeModals()" class="px-4 py-2 text-gray-600">Отмена</button>
-                <button onclick="login()" class="px-4 py-2 bg-teal-600 text-white rounded-lg">Войти</button>
-            </div>
-        </div>
+    <!-- Панель администратора -->
+    <div class="admin-bar hidden" id="adminBar">
+      <label class="draft-filter">
+        <input type="checkbox" id="onlyDraftsCheckbox" />
+        <span>📝 Только черновики (<span id="draftCount">0</span>)</span>
+      </label>
+      <button class="btn btn-primary" id="addNewBtn">+ Добавить карточку</button>
     </div>
 
-    <!-- Модалка добавления / редактирования -->
-    <div id="set-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-        <div class="bg-white rounded-xl max-w-md w-full p-6 my-8 max-h-[92vh] overflow-y-auto">
-            <h2 id="modal-title" class="text-lg font-bold mb-4">Новая позиция</h2>
-            <input type="hidden" id="edit-id" value="">
+    <div id="cardsContainer" class="grid"></div>
+  </section>
+</main>
 
-            <div class="grid grid-cols-3 gap-2 mb-3">
-                <div class="col-span-1">
-                    <label class="block text-sm font-medium mb-1">Артикул</label>
-                    <input type="text" id="set-sku" placeholder="АРТ-01" class="w-full border rounded-lg p-2 uppercase">
-                </div>
-                <div class="col-span-2">
-                    <label class="block text-sm font-medium mb-1">Наименование</label>
-                    <input type="text" id="set-title" placeholder="Название" class="w-full border rounded-lg p-2">
-                </div>
-            </div>
+<footer>
+  Промо+ • Версия <span id="appVersionLabel"></span>
+</footer>
 
-            <!-- Поле Типа / Формата (только для РИМ) -->
-            <div id="rim-format-section" class="hidden mb-3">
-                <label class="block text-sm font-medium mb-1">Тип / Формат РИМ</label>
-                <input type="text" id="set-format" list="rim-formats-list" placeholder="Выберите из списка или впишите свой" class="w-full border rounded-lg p-2 text-sm bg-white">
-                <datalist id="rim-formats-list">
-                    <option value="Листовка А4">
-                    <option value="Листовка А5">
-                    <option value="Листовка А6">
-                    <option value="Буклет, 1 фальц">
-                    <option value="Буклет, 3 фальца">
-                    <option value="Еврофлаер, 2 фальца">
-                    <option value="Медплакат А3">
-                    <option value="Календарь">
-                    <option value="Купон на скидку">
-                    <option value="Воблер">
-                    <option value="Шелфтокер">
-                    <option value="Тейбл-тент">
-                    <option value="Пакет фирменный">
-                    <option value="Диспенсер / Стойка">
-                </datalist>
-            </div>
-
-            <!-- Управление фотографиями (до 5 шт.) -->
-            <div class="mb-3 p-3 rounded-xl border bg-gray-50/70">
-                <div class="flex justify-between items-center mb-1.5">
-                    <label class="block text-sm font-medium">Фотографии <span id="photo-count-hint" class="text-xs text-teal-700 font-bold"></span></label>
-                    <span class="text-[11px] text-gray-400">Макс. 5 фото</span>
-                </div>
-                
-                <!-- Превью уже загруженных фото -->
-                <div id="existing-photos-grid" class="hidden grid grid-cols-5 gap-2 mb-2.5"></div>
-
-                <input type="file" id="set-photo" accept="image/*" multiple onchange="handleNewFilesSelect()" class="w-full text-xs text-gray-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100">
-                <p id="new-files-hint" class="text-[11px] text-gray-500 mt-1"></p>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2 mb-3">
-                <div>
-                    <label class="block text-sm font-medium mb-1">Остаток (шт.)</label>
-                    <input type="number" id="set-qty" value="1" min="0" class="w-full border rounded-lg p-2">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium mb-1" title="Чем меньше число, тем выше карточка в каталоге">Порядок показа</label>
-                    <input type="number" id="set-sort" value="100" class="w-full border rounded-lg p-2">
-                </div>
-            </div>
-
-            <!-- Переключатель публикации (Модерация) -->
-            <label class="flex items-center gap-2.5 p-2.5 mb-3 rounded-lg border bg-gray-50 cursor-pointer select-none">
-                <input type="checkbox" id="set-published" class="w-4 h-4 accent-teal-600 rounded">
-                <div>
-                    <span class="text-sm font-medium text-gray-800 block leading-tight">Опубликовано для менеджеров</span>
-                    <span class="text-xs text-gray-500">Если выключено — карточка видна только админу как черновик</span>
-                </div>
-            </label>
-
-            <!-- Блок состава (только для Подарочных наборов) -->
-            <div id="composition-section">
-                <label class="block text-sm font-medium mb-1">Состав набора (Группа + Название + Кол-во):</label>
-                <div id="items-container" class="space-y-2 mb-2"></div>
-                <button type="button" onclick="addItemRow()" class="text-sm text-teal-600 font-medium mb-3">+ Добавить позицию</button>
-            </div>
-
-            <div class="flex justify-end gap-2 border-t pt-4 mt-2">
-                <button onclick="closeModals()" class="px-4 py-2 text-gray-600">Отмена</button>
-                <button onclick="saveSet()" id="btn-save" class="px-4 py-2 bg-teal-600 text-white rounded-lg">Сохранить</button>
-            </div>
-        </div>
+<!-- МОДАЛЬНОЕ ОКНО ВХОДА АДМИНИСТРАТОРА -->
+<div class="modal-backdrop" id="authModal">
+  <div class="modal" style="max-width: 380px;">
+    <div class="modal-header">
+      <div class="modal-title" id="authModalTitle">Вход администратора</div>
+      <button class="close-btn" data-close-modal="authModal">&times;</button>
     </div>
+    <form id="loginForm">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="loginEmail" class="form-control" required />
+      </div>
+      <div class="form-group">
+        <label>Пароль</label>
+        <input type="password" id="loginPassword" class="form-control" required />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Войти</button>
+    </form>
+    <div id="loggedInBox" class="hidden">
+      <p style="font-size:14px; margin-bottom:14px;">Вы вошли как администратор (<strong id="adminEmailDisplay"></strong>).</p>
+      <button type="button" id="logoutBtn" class="btn btn-danger" style="width:100%; justify-content:center;">Выйти из режима админа</button>
+    </div>
+  </div>
+</div>
 
-    <script>
-        const APP_VERSION = 'v2.2.0';
-        const MAX_PHOTOS = 5;
+<!-- МОДАЛЬНОЕ ОКНО ДОБАВЛЕНИЯ / РЕДАКТИРОВАНИЯ КАРТОЧКИ -->
+<div class="modal-backdrop" id="itemModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="itemModalTitle">Новая карточка</div>
+      <button class="close-btn" data-close-modal="itemModal">&times;</button>
+    </div>
+    <form id="itemForm">
+      <input type="hidden" id="editItemId" />
+      <div class="form-row">
+        <div class="form-group">
+          <label>Артикул *</label>
+          <input type="text" id="itemSku" class="form-control" required placeholder="Например: НП10225" />
+        </div>
+        <div class="form-group">
+          <label>Количество (шт.) *</label>
+          <input type="number" id="itemQty" class="form-control" required min="0" value="0" />
+        </div>
+      </div>
 
-        // ВСТАВЬТЕ ВАШИ ДАННЫЕ ИЗ SUPABASE НИЖЕ:
-        const SUPABASE_URL = 'https://wpqbevoyunmsjnnpgous.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_-dyZ6i8DYYOVKOK6tE1fIw_Glu_KqEF';
-        
-        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        let isAdmin = false;
-        let currentCategory = 'sets';
-        let showDraftsOnly = false;
-        let catalogData = [];
-        let cardSlideIndex = {}; // текущий слайд на карточке
-        let deferredPrompt;
+      <div class="form-group">
+        <label>Наименование *</label>
+        <input type="text" id="itemName" class="form-control" required placeholder="Название позиции" />
+      </div>
 
-        // Состояние модалки редактирования фото
-        let modalExistingPhotos = [];
-        let modalRemovedPhotos = [];
+      <!-- Поле формата только для РИМ -->
+      <div class="form-group hidden" id="rimFormatGroup">
+        <label>Тип / Формат РИМ</label>
+        <input type="text" id="itemFormat" list="rimFormatsList" class="form-control" placeholder="Выберите из списка или введите свой" />
+        <datalist id="rimFormatsList">
+          <option value="Листовка А4">
+          <option value="Листовка А5">
+          <option value="Листовка А6">
+          <option value="Буклет, 1 фальц">
+          <option value="Буклет, 3 фальца">
+          <option value="Еврофлаер, 2 фальца">
+          <option value="Медплакат А3">
+          <option value="Календарь">
+          <option value="Купон на скидку">
+          <option value="Воблер">
+          <option value="Шелфтокер">
+          <option value="Пакет фирменный">
+        </datalist>
+      </div>
 
-        // Состояние лайтбокса
-        let lbPhotos = [];
-        let lbIndex = 0;
-        let lbCaption = '';
-        let touchStartX = 0;
+      <!-- Блок состава только для Наборов -->
+      <div class="form-group" id="setCompositionGroup">
+        <label>Состав набора</label>
+        <div id="compRowsContainer"></div>
+        <button type="button" class="btn btn-secondary" id="addCompRowBtn" style="font-size:13px; padding:6px 12px;">+ Добавить позицию</button>
+      </div>
 
-        const PRODUCT_GROUPS = ['ЗП', 'ЗЩ', 'ОПР', 'ЗН', 'ОСВ', 'Другое'];
+      <!-- Фотографии (до 5 шт) -->
+      <div class="form-group">
+        <label>Фотографии (до 5 шт., сжимаются автоматически)</label>
+        <input type="file" id="itemPhotosInput" class="form-control" accept="image/*" multiple />
+        <div class="preview-list" id="existingPhotosPreview"></div>
+      </div>
 
-        document.getElementById('app-version-label').innerText = APP_VERSION;
+      <div class="form-row" style="align-items:center;">
+        <div class="form-group">
+          <label>Порядок показа (меньше = выше)</label>
+          <input type="number" id="itemSortOrder" class="form-control" value="100" />
+        </div>
+        <div class="form-group" style="padding-top:18px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" id="itemPublished" style="width:18px; height:18px; accent-color:var(--primary);" />
+            <span>Опубликовать для менеджеров</span>
+          </label>
+        </div>
+      </div>
 
-        // Service Worker
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').then(reg => {
-                    reg.onupdatefound = () => {
-                        const newWorker = reg.installing;
-                        newWorker.onstatechange = () => {
-                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                                window.location.reload();
-                            }
-                        };
-                    };
-                }).catch(err => console.log('SW error:', err));
-            });
-        }
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button type="button" class="btn btn-secondary" data-close-modal="itemModal">Отмена</button>
+        <button type="submit" class="btn btn-primary" id="saveItemBtn">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
 
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            document.getElementById('btn-install').classList.remove('hidden');
+<!-- ЛАЙТБОКС -->
+<div class="lightbox" id="lightbox">
+  <button class="lightbox-close" id="lightboxClose">&times;</button>
+  <button class="lightbox-nav lightbox-prev" id="lightboxPrev">&#8249;</button>
+  <img id="lightboxImg" src="" alt="Просмотр" />
+  <button class="lightbox-nav lightbox-next" id="lightboxNext">&#8250;</button>
+  <div class="lightbox-caption" id="lightboxCaption"></div>
+</div>
+
+<script>
+  const APP_VERSION = 'v3.0.0';
+
+  // ВПИШИТЕ ВАШИ ДАННЫЕ SUPABASE НИЖЕ:
+  const SUPABASE_URL = 'https://wpqbevoyunmsjnnpgous.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_-dyZ6i8DYYOVKOK6tE1fIw_Glu_KqEF';
+
+  const SECTIONS = {
+    sets: {
+      key: 'sets',
+      title: '🎁 Подарочные наборы',
+      hasComposition: true,
+      hasFormat: false
+    },
+    rim: {
+      key: 'rim',
+      title: '📢 РИМ',
+      hasComposition: false,
+      hasFormat: true
+    }
+  };
+
+  const ITEM_GROUPS = ['ЗП', 'ЗЩ', 'ОПР', 'ЗН', 'ОСВ', 'Другое'];
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let currentUser = null;
+  let currentSection = null; // null = Главный экран (Хаб)
+  let allItems = [];
+  let cardPhotoIndices = {};
+  let editingImages = [];
+  let deletedImagesQueue = [];
+  let lightboxImages = [];
+  let lightboxIndex = 0;
+  let deferredInstallPrompt = null;
+
+  document.getElementById('appVersionLabel').textContent = APP_VERSION;
+
+  // --- PWA INSTALL & SW ---
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    document.getElementById('installBtn').classList.remove('hidden');
+  });
+
+  document.getElementById('installBtn').addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    document.getElementById('installBtn').classList.add('hidden');
+  });
+
+  // --- NAVIGATION (HUB <-> SECTION) ---
+  function openHub() {
+    currentSection = null;
+    history.replaceState(null, '', window.location.pathname);
+    document.getElementById('hubView').classList.remove('hidden');
+    document.getElementById('sectionView').classList.add('hidden');
+  }
+
+  async function openSection(sectionKey) {
+    if (!SECTIONS[sectionKey]) return;
+    currentSection = sectionKey;
+    history.replaceState(null, '', '#' + sectionKey);
+    document.getElementById('sectionTitle').textContent = SECTIONS[sectionKey].title;
+    document.getElementById('hubView').classList.add('hidden');
+    document.getElementById('sectionView').classList.remove('hidden');
+    updateAdminUI();
+    await loadItems();
+  }
+
+  document.getElementById('brandHomeBtn').addEventListener('click', openHub);
+  document.getElementById('backToHubBtn').addEventListener('click', openHub);
+
+  document.querySelectorAll('[data-open-section]').forEach((btn) => {
+    btn.addEventListener('click', () => openSection(btn.dataset.openSection));
+  });
+
+  document.getElementById('comingSoonBtn').addEventListener('click', () => {
+    alert('Этот раздел зарезервирован для новых категорий материалов и скоро появится!');
+  });
+
+  // --- AUTH ---
+  function updateAdminUI() {
+    const adminBtn = document.getElementById('adminToggleBtn');
+    const adminBar = document.getElementById('adminBar');
+    if (currentUser) {
+      adminBtn.classList.add('admin-active');
+      adminBtn.title = 'Администратор: ' + currentUser.email;
+      adminBar.classList.remove('hidden');
+      document.getElementById('loginForm').classList.add('hidden');
+      document.getElementById('loggedInBox').classList.remove('hidden');
+      document.getElementById('adminEmailDisplay').textContent = currentUser.email;
+      document.getElementById('authModalTitle').textContent = 'Профиль администратора';
+    } else {
+      adminBtn.classList.remove('admin-active');
+      adminBtn.title = 'Вход для администратора';
+      adminBar.classList.add('hidden');
+      document.getElementById('onlyDraftsCheckbox').checked = false;
+      document.getElementById('loginForm').classList.remove('hidden');
+      document.getElementById('loggedInBox').classList.add('hidden');
+      document.getElementById('authModalTitle').textContent = 'Вход администратора';
+    }
+  }
+
+  document.getElementById('adminToggleBtn').addEventListener('click', () => {
+    document.getElementById('authModal').classList.add('open');
+  });
+
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const { data, error } = await db.auth.signInWithPassword({ email, password });
+    if (error) {
+      alert('Ошибка входа: ' + error.message);
+      return;
+    }
+    currentUser = data.user;
+    updateAdminUI();
+    document.getElementById('authModal').classList.remove('open');
+    if (currentSection) await loadItems();
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    await db.auth.signOut();
+    currentUser = null;
+    updateAdminUI();
+    document.getElementById('authModal').classList.remove('open');
+    if (currentSection) await loadItems();
+  });
+
+  // --- DATA LOADING & RENDERING ---
+  async function loadItems() {
+    if (!currentSection) return;
+    const container = document.getElementById('cardsContainer');
+    container.innerHTML = '<div class="empty-state">Загрузка данных...</div>';
+
+    let query = db
+      .from('gift_sets')
+      .select('*')
+      .eq('category', currentSection)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: false });
+
+    if (!currentUser) {
+      query = query.eq('is_published', true);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      container.innerHTML = `<div class="empty-state">Ошибка загрузки: ${error.message}</div>`;
+      return;
+    }
+
+    allItems = data || [];
+    renderCards();
+  }
+
+  function getItemPhotos(item) {
+    if (Array.isArray(item.images) && item.images.length > 0) return item.images;
+    if (item.image_url) return [item.image_url];
+    return [];
+  }
+
+  function detectGroup(name) {
+    const upper = (name || '').trim().toUpperCase();
+    for (const g of ITEM_GROUPS) {
+      if (g !== 'Другое' && upper.startsWith(g)) return g;
+    }
+    return 'Другое';
+  }
+
+  function renderCards() {
+    const container = document.getElementById('cardsContainer');
+    const draftsCount = allItems.filter((i) => !i.is_published).length;
+    document.getElementById('draftCount').textContent = draftsCount;
+
+    const onlyDrafts = currentUser && document.getElementById('onlyDraftsCheckbox').checked;
+    const visibleItems = onlyDrafts ? allItems.filter((i) => !i.is_published) : allItems;
+
+    if (visibleItems.length === 0) {
+      container.innerHTML = '<div class="empty-state">В этом разделе пока нет карточек.</div>';
+      return;
+    }
+
+    const secConfig = SECTIONS[currentSection];
+    container.innerHTML = '';
+
+    visibleItems.forEach((item) => {
+      const photos = getItemPhotos(item);
+      const activeIdx = cardPhotoIndices[item.id] || 0;
+      const safeIdx = activeIdx < photos.length ? activeIdx : 0;
+      const currentPhoto = photos[safeIdx] || '';
+
+      const card = document.createElement('div');
+      card.className = 'card' + (!item.is_published ? ' is-draft' : '');
+
+      // Image block
+      const imgWrap = document.createElement('div');
+      imgWrap.className = 'card-img-wrap';
+      if (currentPhoto) {
+        const img = document.createElement('img');
+        img.src = currentPhoto;
+        img.alt = item.name;
+        imgWrap.appendChild(img);
+        imgWrap.addEventListener('click', (e) => {
+          if (e.target.classList.contains('gallery-nav')) return;
+          openLightbox(photos, safeIdx, `${item.sku} — ${item.name}`);
+        });
+      } else {
+        imgWrap.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#9ca3af;font-size:14px;">Нет фото</div>';
+      }
+
+      imgWrap.innerHTML += `<span class="badge-sku">Арт: ${escapeHtml(item.sku)}</span>`;
+      imgWrap.innerHTML += `<span class="badge-qty ${item.quantity === 0 ? 'zero' : ''}">В наличии: ${item.quantity} шт.</span>`;
+      if (!item.is_published) {
+        imgWrap.innerHTML += `<span class="badge-draft">📝 Черновик</span>`;
+      }
+
+      if (photos.length > 1) {
+        const prevBtn = document.createElement('button');
+        prevBtn.className = 'gallery-nav gallery-prev';
+        prevBtn.innerHTML = '&#8249;';
+        prevBtn.onclick = (e) => {
+          e.stopPropagation();
+          cardPhotoIndices[item.id] = (safeIdx - 1 + photos.length) % photos.length;
+          renderCards();
+        };
+
+        const nextBtn = document.createElement('button');
+        nextBtn.className = 'gallery-nav gallery-next';
+        nextBtn.innerHTML = '&#8250;';
+        nextBtn.onclick = (e) => {
+          e.stopPropagation();
+          cardPhotoIndices[item.id] = (safeIdx + 1) % photos.length;
+          renderCards();
+        };
+
+        const counter = document.createElement('span');
+        counter.className = 'gallery-counter';
+        counter.textContent = `${safeIdx + 1} / ${photos.length}`;
+
+        imgWrap.appendChild(prevBtn);
+        imgWrap.appendChild(nextBtn);
+        imgWrap.appendChild(counter);
+      }
+      card.appendChild(imgWrap);
+
+      // Body
+      const body = document.createElement('div');
+      body.className = 'card-body';
+
+      const titleRow = document.createElement('div');
+      titleRow.className = 'card-title-row';
+      titleRow.innerHTML = `<div class="card-title">${escapeHtml(item.name)}</div>`;
+      if (secConfig.hasFormat && item.format) {
+        titleRow.innerHTML += `<span class="badge-format">${escapeHtml(item.format)}</span>`;
+      }
+      body.appendChild(titleRow);
+
+      // Composition (for sets)
+      if (secConfig.hasComposition && Array.isArray(item.items) && item.items.length > 0) {
+        const summaryMap = {};
+        item.items.forEach((entry) => {
+          const grp = entry.group || detectGroup(entry.name);
+          const cnt = Number(entry.qty) || 1;
+          summaryMap[grp] = (summaryMap[grp] || 0) + cnt;
         });
 
-        async function installPWA() {
-            if (!deferredPrompt) return;
-            deferredPrompt.prompt();
-            const { outcome } = await deferredPrompt.userChoice;
-            if (outcome === 'accepted') document.getElementById('btn-install').classList.add('hidden');
-            deferredPrompt = null;
-        }
+        const summaryDiv = document.createElement('div');
+        summaryDiv.className = 'comp-summary';
+        Object.entries(summaryMap).forEach(([grp, total]) => {
+          const pill = document.createElement('span');
+          pill.className = 'group-pill';
+          pill.textContent = `${grp}: ${total} шт.`;
+          summaryDiv.appendChild(pill);
+        });
+        body.appendChild(summaryDiv);
 
-        function switchTab(category) {
-            currentCategory = category;
-            const tabSets = document.getElementById('tab-sets');
-            const tabRim = document.getElementById('tab-rim');
+        const toggleBtn = document.createElement('button');
+        toggleBtn.className = 'toggle-comp-btn';
+        toggleBtn.textContent = '▼ Показать полный состав';
 
-            if (category === 'sets') {
-                tabSets.className = 'py-2 px-3 rounded-lg text-sm font-bold transition bg-white text-teal-700 shadow-sm';
-                tabRim.className = 'py-2 px-3 rounded-lg text-sm font-bold transition text-gray-600 hover:text-gray-900';
-            } else {
-                tabRim.className = 'py-2 px-3 rounded-lg text-sm font-bold transition bg-white text-teal-700 shadow-sm';
-                tabSets.className = 'py-2 px-3 rounded-lg text-sm font-bold transition text-gray-600 hover:text-gray-900';
-            }
-            renderCatalog();
-            loadCatalog();
-        }
-
-        function toggleDraftFilter() {
-            showDraftsOnly = document.getElementById('filter-drafts-only').checked;
-            renderCatalog();
-        }
-
-        // Получение нормализованного массива фото карточки (совместимость со старым image_url)
-        function getSetPhotos(set) {
-            if (Array.isArray(set.images) && set.images.length > 0) {
-                return set.images.filter(Boolean);
-            }
-            if (set.image_url) {
-                return [set.image_url];
-            }
-            return [];
-        }
-
-        // Листание фото прямо на карточке
-        function changeCardPhoto(event, setId, delta) {
-            event.stopPropagation();
-            const set = catalogData.find(s => s.id === setId);
-            if (!set) return;
-            const photos = getSetPhotos(set);
-            if (photos.length <= 1) return;
-
-            const current = cardSlideIndex[setId] || 0;
-            const next = (current + delta + photos.length) % photos.length;
-            cardSlideIndex[setId] = next;
-
-            const imgEl = document.getElementById(`card-img-${setId}`);
-            const counterEl = document.getElementById(`card-photo-counter-${setId}`);
-            if (imgEl) imgEl.src = photos[next];
-            if (counterEl) counterEl.innerText = `${next + 1} / ${photos.length}`;
-        }
-
-        function resolveGroup(item) {
-            if (item.group && PRODUCT_GROUPS.includes(item.group)) return item.group;
-            const upper = (item.name || '').trim().toUpperCase();
-            if (upper.startsWith('ЗП')) return 'ЗП';
-            if (upper.startsWith('ЗЩ')) return 'ЗЩ';
-            if (upper.startsWith('ОПР')) return 'ОПР';
-            if (upper.startsWith('ЗН')) return 'ЗН';
-            if (upper.startsWith('ОСВ')) return 'ОСВ';
-            return 'Другое';
-        }
-
-        function buildGroupSummary(items) {
-            const totals = {};
-            const order = [];
-            (items || []).forEach(item => {
-                const grp = resolveGroup(item);
-                const cnt = parseInt(item.count) || 1;
-                if (!totals[grp]) {
-                    totals[grp] = 0;
-                    order.push(grp);
-                }
-                totals[grp] += cnt;
-            });
-            return order.map(grp => ({ group: grp, total: totals[grp] }));
-        }
-
-        function toggleDetails(id) {
-            const detailsEl = document.getElementById(`details-${id}`);
-            const btnEl = document.getElementById(`toggle-btn-${id}`);
-            if (!detailsEl || !btnEl) return;
-            const isHidden = detailsEl.classList.contains('hidden');
-            detailsEl.classList.toggle('hidden', !isHidden);
-            btnEl.innerText = isHidden ? '▲ Свернуть состав' : '▼ Показать полный состав';
-        }
-
-        function compressImage(file, maxSize = 1200, quality = 0.85) {
-            return new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.readAsDataURL(file);
-                reader.onload = (event) => {
-                    const img = new Image();
-                    img.src = event.target.result;
-                    img.onload = () => {
-                        let width = img.width;
-                        let height = img.height;
-                        if (width > maxSize || height > maxSize) {
-                            if (width > height) {
-                                height = Math.round((height * maxSize) / width);
-                                width = maxSize;
-                            } else {
-                                width = Math.round((width * maxSize) / height);
-                                height = maxSize;
-                            }
-                        }
-                        const canvas = document.createElement('canvas');
-                        canvas.width = width;
-                        canvas.height = height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, width, height);
-                        canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', quality);
-                    };
-                    img.onerror = () => resolve(file);
-                };
-                reader.onerror = () => resolve(file);
-            });
-        }
-
-        async function deletePhotoFromStorage(imageUrl) {
-            if (!imageUrl || !imageUrl.includes('/photos/')) return;
-            try {
-                const filePath = decodeURIComponent(imageUrl.split('/photos/')[1].split('?')[0]);
-                if (filePath) await db.storage.from('photos').remove([filePath]);
-            } catch (err) {
-                console.log('Ошибка удаления фото:', err);
-            }
-        }
-
-        // Лайтбокс с галереей и свайпом
-        function openLightbox(setId) {
-            const set = catalogData.find(s => s.id === setId);
-            if (!set) return;
-            const photos = getSetPhotos(set);
-            if (!photos.length) return;
-
-            lbPhotos = photos;
-            lbIndex = cardSlideIndex[setId] || 0;
-            if (lbIndex >= lbPhotos.length) lbIndex = 0;
-            lbCaption = set.sku ? `[${set.sku}] ${set.title}` : set.title;
-
-            updateLightboxUI();
-            document.getElementById('lightbox-modal').classList.remove('hidden');
-        }
-
-        function updateLightboxUI() {
-            document.getElementById('lightbox-img').src = lbPhotos[lbIndex];
-            document.getElementById('lightbox-caption').innerText = lbCaption;
-            
-            const hasMultiple = lbPhotos.length > 1;
-            document.getElementById('lightbox-counter').innerText = hasMultiple ? `Фото ${lbIndex + 1} из ${lbPhotos.length}` : '';
-            document.getElementById('lb-prev').classList.toggle('hidden', !hasMultiple);
-            document.getElementById('lb-next').classList.toggle('hidden', !hasMultiple);
-
-            const dotsContainer = document.getElementById('lightbox-dots');
-            if (hasMultiple) {
-                dotsContainer.innerHTML = lbPhotos.map((_, idx) => `
-                    <button onclick="goLightboxPhoto(event, ${idx})" class="w-2 h-2 rounded-full transition ${idx === lbIndex ? 'bg-teal-400 w-4' : 'bg-white/40'}"></button>
-                `).join('');
-            } else {
-                dotsContainer.innerHTML = '';
-            }
-        }
-
-        function prevLightboxPhoto(event) {
-            if (event) event.stopPropagation();
-            lbIndex = (lbIndex - 1 + lbPhotos.length) % lbPhotos.length;
-            updateLightboxUI();
-        }
-
-        function nextLightboxPhoto(event) {
-            if (event) event.stopPropagation();
-            lbIndex = (lbIndex + 1) % lbPhotos.length;
-            updateLightboxUI();
-        }
-
-        function goLightboxPhoto(event, idx) {
-            if (event) event.stopPropagation();
-            lbIndex = idx;
-            updateLightboxUI();
-        }
-
-        function closeLightbox(event, force = false) {
-            if (force || event.target.id === 'lightbox-modal' || event.target.id === 'lightbox-stage') {
-                document.getElementById('lightbox-modal').classList.add('hidden');
-                document.getElementById('lightbox-img').src = '';
-            }
-        }
-
-        // Свайпы в лайтбоксе + клавиши клавиатуры
-        const lbStage = document.getElementById('lightbox-stage');
-        lbStage.addEventListener('touchstart', (e) => {
-            if (e.touches.length === 1) touchStartX = e.changedTouches[0].screenX;
-        }, { passive: true });
-        lbStage.addEventListener('touchend', (e) => {
-            if (lbPhotos.length <= 1 || e.changedTouches.length !== 1) return;
-            const diff = e.changedTouches[0].screenX - touchStartX;
-            if (Math.abs(diff) > 45) {
-                if (diff < 0) nextLightboxPhoto();
-                else prevLightboxPhoto();
-            }
-        }, { passive: true });
-
-        document.addEventListener('keydown', (e) => {
-            if (document.getElementById('lightbox-modal').classList.contains('hidden')) return;
-            if (e.key === 'Escape') closeLightbox(null, true);
-            if (e.key === 'ArrowRight' && lbPhotos.length > 1) nextLightboxPhoto();
-            if (e.key === 'ArrowLeft' && lbPhotos.length > 1) prevLightboxPhoto();
+        const fullList = document.createElement('ul');
+        fullList.className = 'comp-full hidden';
+        item.items.forEach((entry) => {
+          const li = document.createElement('li');
+          const grpPrefix = entry.group ? `[${entry.group}] ` : '';
+          li.innerHTML = `<span>${escapeHtml(grpPrefix + entry.name)}</span><strong>${entry.qty} шт.</strong>`;
+          fullList.appendChild(li);
         });
 
-        async function checkAuth() {
-            const { data: { session } } = await db.auth.getSession();
-            isAdmin = !!session;
-            document.getElementById('btn-login').classList.toggle('hidden', isAdmin);
-            document.getElementById('admin-panel-btns').classList.toggle('hidden', !isAdmin);
-            document.getElementById('admin-filter-bar').classList.toggle('hidden', !isAdmin);
-            if (!isAdmin) {
-                showDraftsOnly = false;
-                document.getElementById('filter-drafts-only').checked = false;
-            }
-            loadCatalog();
-        }
+        toggleBtn.onclick = () => {
+          const isHidden = fullList.classList.toggle('hidden');
+          toggleBtn.textContent = isHidden ? '▼ Показать полный состав' : '▲ Скрыть состав';
+        };
 
-        async function loadCatalog() {
-            const grid = document.getElementById('catalog-grid');
-            let query = db
-                .from('gift_sets')
-                .select('*')
-                .eq('category', currentCategory);
+        body.appendChild(toggleBtn);
+        body.appendChild(fullList);
+      }
 
-            if (!isAdmin) {
-                query = query.eq('is_published', true);
-            }
+      // Admin footer
+      if (currentUser) {
+        const footer = document.createElement('div');
+        footer.className = 'card-admin-footer';
 
-            const { data, error } = await query
-                .order('sort_order', { ascending: true })
-                .order('created_at', { ascending: false });
+        const qtyControls = document.createElement('div');
+        qtyControls.className = 'qty-controls';
+        const minusBtn = document.createElement('button');
+        minusBtn.className = 'qty-btn';
+        minusBtn.textContent = '−';
+        minusBtn.onclick = () => updateQuantity(item, Math.max(0, item.quantity - 1));
 
-            if (error) {
-                grid.innerHTML = `<p class="text-red-500 col-span-full">Ошибка: ${error.message}</p>`;
-                return;
-            }
-            catalogData = data || [];
-            renderCatalog();
-        }
+        const plusBtn = document.createElement('button');
+        plusBtn.className = 'qty-btn';
+        plusBtn.textContent = '+';
+        plusBtn.onclick = () => updateQuantity(item, item.quantity + 1);
 
-        function renderCatalog() {
-            const grid = document.getElementById('catalog-grid');
+        qtyControls.appendChild(minusBtn);
+        qtyControls.appendChild(plusBtn);
 
-            // Обновляем счетчики в панели админа
-            if (isAdmin) {
-                const draftsCount = catalogData.filter(s => !s.is_published).length;
-                document.getElementById('drafts-count-badge').innerText = draftsCount;
-                document.getElementById('total-count-label').innerText = `Всего в разделе: ${catalogData.length}`;
-            }
+        const editBtns = document.createElement('div');
+        editBtns.style.display = 'flex';
+        editBtns.style.gap = '6px';
 
-            const itemsToRender = (isAdmin && showDraftsOnly)
-                ? catalogData.filter(s => !s.is_published)
-                : catalogData;
+        const editBtn = document.createElement('button');
+        editBtn.className = 'btn btn-secondary';
+        editBtn.style.padding = '6px 10px';
+        editBtn.textContent = '✏️';
+        editBtn.title = 'Редактировать';
+        editBtn.onclick = () => openItemModal(item);
 
-            if (!itemsToRender.length) {
-                let emptyText = currentCategory === 'sets' ? 'Опубликованных наборов пока нет.' : 'Опубликованных позиций РИМ пока нет.';
-                if (isAdmin && showDraftsOnly) emptyText = 'В этом разделе черновиков нет.';
-                grid.innerHTML = `<p class="text-gray-500 col-span-full text-center py-10">${emptyText}</p>`;
-                return;
-            }
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn btn-danger';
+        delBtn.style.padding = '6px 10px';
+        delBtn.textContent = '🗑️';
+        delBtn.title = 'Удалить';
+        delBtn.onclick = () => deleteItem(item);
 
-            grid.innerHTML = itemsToRender.map(set => {
-                const photos = getSetPhotos(set);
-                const slideIdx = (cardSlideIndex[set.id] && cardSlideIndex[set.id] < photos.length) ? cardSlideIndex[set.id] : 0;
-                const currentImgUrl = photos[slideIdx] || 'https://placehold.co/400x400?text=Нет+фото';
-                const hasMultiple = photos.length > 1;
-                const isDraft = !set.is_published;
-                const summary = currentCategory === 'sets' ? buildGroupSummary(set.items) : [];
+        editBtns.appendChild(editBtn);
+        editBtns.appendChild(delBtn);
 
-                return `
-                <div class="bg-white rounded-2xl shadow-sm overflow-hidden flex flex-col border ${isDraft ? 'border-amber-300 ring-2 ring-amber-200/60' : 'border-gray-100'}">
-                    <div onclick="openLightbox(${set.id})" class="aspect-square bg-gray-200 relative cursor-zoom-in group ${isDraft ? 'opacity-90' : ''}">
-                        <img id="card-img-${set.id}" src="${currentImgUrl}" alt="${set.title}" class="w-full h-full object-cover transition duration-300">
-                        
-                        <!-- Левый верхний угол: Артикул и Черновик -->
-                        <div class="absolute top-3 left-3 flex flex-col gap-1.5 items-start">
-                            ${set.sku ? `
-                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-gray-900/75 text-white backdrop-blur-sm shadow">
-                                    Арт: ${set.sku}
-                                </span>
-                            ` : ''}
-                            ${isDraft ? `
-                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400 text-amber-950 shadow">
-                                    📝 Черновик
-                                </span>
-                            ` : ''}
-                        </div>
+        footer.appendChild(qtyControls);
+        footer.appendChild(editBtns);
+        body.appendChild(footer);
+      }
 
-                        <!-- Правый верхний угол: Остаток -->
-                        <div class="absolute top-3 right-3 px-3 py-1 rounded-full text-sm font-bold shadow ${set.quantity > 0 ? 'bg-white text-teal-700' : 'bg-red-500 text-white'}">
-                            ${set.quantity > 0 ? `В наличии: ${set.quantity} шт.` : 'Нет в наличии'}
-                        </div>
+      card.appendChild(body);
+      container.appendChild(card);
+    });
+  }
 
-                        <!-- Стрелки листания, если фото несколько -->
-                        ${hasMultiple ? `
-                            <button onclick="changeCardPhoto(event, ${set.id}, -1)" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 text-white font-bold flex items-center justify-center shadow">‹</button>
-                            <button onclick="changeCardPhoto(event, ${set.id}, 1)" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/45 hover:bg-black/70 text-white font-bold flex items-center justify-center shadow">›</button>
-                            <div id="card-photo-counter-${set.id}" class="absolute bottom-2 left-2 bg-black/60 text-white text-xs font-semibold px-2 py-0.5 rounded-md">
-                                ${slideIdx + 1} / ${photos.length}
-                            </div>
-                        ` : ''}
+  document.getElementById('onlyDraftsCheckbox').addEventListener('change', renderCards);
 
-                        ${photos.length > 0 ? `
-                            <div class="absolute bottom-2 right-2 bg-black/50 text-white text-xs px-2 py-0.5 rounded-md opacity-85">
-                                🔍
-                            </div>
-                        ` : ''}
-                    </div>
+  async function updateQuantity(item, newQty) {
+    const { error } = await db.from('gift_sets').update({ quantity: newQty }).eq('id', item.id);
+    if (error) {
+      alert('Ошибка обновления остатка: ' + error.message);
+      return;
+    }
+    item.quantity = newQty;
+    renderCards();
+  }
 
-                    <div class="p-4 flex-1 flex flex-col">
-                        <div class="flex items-start justify-between gap-2 mb-2">
-                            <h3 class="font-bold text-lg leading-snug">${set.title}</h3>
-                            ${isAdmin ? `<span class="text-[11px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded whitespace-nowrap" title="Порядок показа">#${set.sort_order ?? 100}</span>` : ''}
-                        </div>
-
-                        ${currentCategory === 'rim' && set.format ? `
-                            <div class="mb-3">
-                                <span class="inline-block bg-teal-50 text-teal-700 border border-teal-200 text-xs font-semibold px-2.5 py-1 rounded-lg">
-                                    ${set.format}
-                                </span>
-                            </div>
-                        ` : ''}
-
-                        ${currentCategory === 'sets' ? `
-                            <div class="text-sm text-gray-600 mb-3 flex-1">
-                                ${summary.length > 0 ? `
-                                    <div class="flex flex-wrap gap-1.5 mb-2.5">
-                                        ${summary.map(s => `
-                                            <span class="bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-1 rounded-lg text-xs font-bold">
-                                                ${s.group}: ${s.total} шт.
-                                            </span>
-                                        `).join('')}
-                                    </div>
-                                    <button type="button" id="toggle-btn-${set.id}" onclick="toggleDetails(${set.id})" class="text-xs font-semibold text-teal-600 hover:text-teal-800 flex items-center gap-1 py-1">
-                                        ▼ Показать полный состав
-                                    </button>
-                                    <ul id="details-${set.id}" class="hidden space-y-1.5 mt-2 pt-2 border-t border-gray-100">
-                                        ${(set.items || []).map(item => {
-                                            const grp = resolveGroup(item);
-                                            return `
-                                            <li class="flex justify-between items-start gap-2 border-b border-dashed border-gray-200 pb-1 text-xs">
-                                                <span class="break-words">
-                                                    <span class="font-bold text-teal-700">[${grp}]</span> ${item.name}
-                                                </span>
-                                                <span class="font-semibold whitespace-nowrap">${item.count} шт.</span>
-                                            </li>
-                                        `}).join('')}
-                                    </ul>
-                                ` : '<p class="text-xs text-gray-400">Состав не указан</p>'}
-                            </div>
-                        ` : '<div class="flex-1"></div>'}
-
-                        ${isAdmin ? `
-                            <div class="pt-3 border-t flex items-center justify-between bg-gray-50 -mx-4 -mb-4 px-4 py-3 mt-2">
-                                <div class="flex items-center gap-1.5">
-                                    <button onclick="updateQty(${set.id}, ${set.quantity - 1})" class="w-8 h-8 rounded-lg bg-white border font-bold hover:bg-gray-100">-</button>
-                                    <span class="font-bold w-7 text-center">${set.quantity}</span>
-                                    <button onclick="updateQty(${set.id}, ${set.quantity + 1})" class="w-8 h-8 rounded-lg bg-white border font-bold hover:bg-gray-100">+</button>
-                                </div>
-                                <div class="flex items-center gap-3">
-                                    <button onclick="openEditModal(${set.id})" class="text-teal-600 text-sm font-medium hover:underline">Редактировать</button>
-                                    <button onclick="deleteSet(${set.id})" class="text-red-500 text-sm hover:underline">Удалить</button>
-                                </div>
-                            </div>
-                        ` : ''}
-                    </div>
-                </div>
-            `}).join('');
-        }
-
-        async function updateQty(id, newQty) {
-            if (newQty < 0) return;
-            await db.from('gift_sets').update({ quantity: newQty }).eq('id', id);
-            loadCatalog();
-        }
-
-        async function deleteSet(id) {
-            if (!confirm('Точно удалить эту карточку и все её фото?')) return;
-            const set = catalogData.find(s => s.id === id);
-            if (set) {
-                const photos = getSetPhotos(set);
-                for (const url of photos) {
-                    await deletePhotoFromStorage(url);
-                }
-            }
-            await db.from('gift_sets').delete().eq('id', id);
-            loadCatalog();
-        }
-
-        // Отрисовка миниатюр в форме редактирования
-        function renderModalPhotos() {
-            const grid = document.getElementById('existing-photos-grid');
-            const hint = document.getElementById('photo-count-hint');
-            hint.innerText = `(${modalExistingPhotos.length} из ${MAX_PHOTOS})`;
-
-            if (!modalExistingPhotos.length) {
-                grid.classList.add('hidden');
-                grid.innerHTML = '';
-                return;
-            }
-
-            grid.classList.remove('hidden');
-            grid.innerHTML = modalExistingPhotos.map((url, idx) => `
-                <div class="relative aspect-square rounded-lg overflow-hidden border-2 ${idx === 0 ? 'border-teal-500' : 'border-gray-200'} group bg-white">
-                    <img src="${url}" class="w-full h-full object-cover">
-                    ${idx === 0 ? `
-                        <span class="absolute bottom-0 inset-x-0 bg-teal-600/90 text-white text-[9px] text-center font-bold py-0.5">Обложка</span>
-                    ` : `
-                        <button type="button" onclick="makePhotoCover(${idx})" title="Сделать главным" class="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[9px] text-center py-0.5 hover:bg-teal-600">На 1-е место</button>
-                    `}
-                    <button type="button" onclick="removeExistingPhoto(${idx})" title="Удалить фото" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center shadow">✕</button>
-                </div>
-            `).join('');
-        }
-
-        function removeExistingPhoto(idx) {
-            const removedUrl = modalExistingPhotos[idx];
-            if (removedUrl) modalRemovedPhotos.push(removedUrl);
-            modalExistingPhotos.splice(idx, 1);
-            renderModalPhotos();
-            handleNewFilesSelect();
-        }
-
-        function makePhotoCover(idx) {
-            if (idx <= 0 || idx >= modalExistingPhotos.length) return;
-            const [chosen] = modalExistingPhotos.splice(idx, 1);
-            modalExistingPhotos.unshift(chosen);
-            renderModalPhotos();
-        }
-
-        function handleNewFilesSelect() {
-            const fileInput = document.getElementById('set-photo');
-            const hintEl = document.getElementById('new-files-hint');
-            const availableSlots = MAX_PHOTOS - modalExistingPhotos.length;
-
-            if (availableSlots <= 0 && fileInput.files.length > 0) {
-                alert(`Достигнут лимит (${MAX_PHOTOS} фото). Удалите одно из текущих фото, чтобы добавить новое.`);
-                fileInput.value = '';
-                hintEl.innerText = '';
-                return;
-            }
-
-            if (fileInput.files.length > availableSlots) {
-                alert(`Можно добавить еще не более ${availableSlots} фото. Лишние файлы не будут загружены.`);
-            }
-
-            const toUpload = Math.min(fileInput.files.length, availableSlots);
-            hintEl.innerText = toUpload > 0 ? `Выбрано новых файлов для загрузки: ${toUpload} шт.` : '';
-        }
-
-        async function saveSet() {
-            const btn = document.getElementById('btn-save');
-            const editId = document.getElementById('edit-id').value;
-            const sku = document.getElementById('set-sku').value.trim();
-            const title = document.getElementById('set-title').value.trim();
-            const format = currentCategory === 'rim' ? document.getElementById('set-format').value.trim() : null;
-            const quantity = parseInt(document.getElementById('set-qty').value) || 0;
-            const sort_order = parseInt(document.getElementById('set-sort').value) || 100;
-            const is_published = document.getElementById('set-published').checked;
-            const fileInput = document.getElementById('set-photo');
-            
-            if (!title) return alert('Введите наименование');
-
-            const items = [];
-            if (currentCategory === 'sets') {
-                document.querySelectorAll('.item-row').forEach(row => {
-                    const group = row.querySelector('.item-group').value;
-                    const name = row.querySelector('.item-name').value.trim();
-                    const count = parseInt(row.querySelector('.item-count').value) || 1;
-                    if (name) items.push({ group, name, count });
-                });
-            }
-
-            btn.disabled = true;
-            const finalPhotos = [...modalExistingPhotos];
-            const availableSlots = MAX_PHOTOS - finalPhotos.length;
-            const filesToProcess = Array.from(fileInput.files).slice(0, Math.max(0, availableSlots));
-
-            if (filesToProcess.length > 0) {
-                for (let i = 0; i < filesToProcess.length; i++) {
-                    btn.innerText = `Загрузка фото ${i + 1} из ${filesToProcess.length}...`;
-                    const compressedBlob = await compressImage(filesToProcess[i], 1200, 0.85);
-                    const filePath = `${currentCategory}/${Date.now()}_${i}.jpg`;
-                    
-                    const { error: uploadError } = await db.storage.from('photos').upload(filePath, compressedBlob, {
-                        contentType: 'image/jpeg'
-                    });
-                    
-                    if (uploadError) {
-                        alert(`Ошибка загрузки фото ${i + 1}: ` + uploadError.message);
-                        btn.disabled = false;
-                        btn.innerText = 'Сохранить';
-                        return;
-                    }
-                    const { data: urlData } = db.storage.from('photos').getPublicUrl(filePath);
-                    finalPhotos.push(urlData.publicUrl);
-                }
-            }
-
-            btn.innerText = 'Сохранение...';
-            const primaryImageUrl = finalPhotos[0] || '';
-            const payload = {
-                sku,
-                title,
-                format,
-                image_url: primaryImageUrl,
-                images: finalPhotos,
-                items,
-                quantity,
-                sort_order,
-                is_published
-            };
-
-            let error;
-            if (editId) {
-                const res = await db.from('gift_sets').update(payload).eq('id', editId);
-                error = res.error;
+  // --- STORAGE HELPERS ---
+  async function compressImage(file, maxSize = 1200, quality = 0.85) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxSize || height > maxSize) {
+            if (width > height) {
+              height = Math.round((height * maxSize) / width);
+              width = maxSize;
             } else {
-                const res = await db.from('gift_sets').insert([{ category: currentCategory, ...payload }]);
-                error = res.error;
+              width = Math.round((width * maxSize) / height);
+              height = maxSize;
             }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          canvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
 
-            if (!error && modalRemovedPhotos.length > 0) {
-                for (const oldUrl of modalRemovedPhotos) {
-                    if (!finalPhotos.includes(oldUrl)) {
-                        await deletePhotoFromStorage(oldUrl);
-                    }
-                }
-            }
+  async function deletePhotoFromStorage(publicUrl) {
+    if (!publicUrl || !publicUrl.includes('/photos/')) return;
+    const filePath = publicUrl.split('/photos/')[1];
+    if (filePath) {
+      await db.storage.from('photos').remove([decodeURIComponent(filePath)]);
+    }
+  }
 
-            btn.disabled = false;
-            btn.innerText = 'Сохранить';
+  // --- ADD / EDIT MODAL ---
+  document.getElementById('addNewBtn').addEventListener('click', () => openItemModal(null));
 
-            if (error) alert('Ошибка сохранения: ' + error.message);
-            else { closeModals(); loadCatalog(); }
-        }
+  function openItemModal(item) {
+    const secConfig = SECTIONS[currentSection];
+    document.getElementById('itemForm').reset();
+    document.getElementById('editItemId').value = item ? item.id : '';
+    document.getElementById('itemModalTitle').textContent = item ? 'Редактировать карточку' : 'Новая карточка';
 
-        function addItemRow(defaultGroup = 'ЗП', defaultName = '', defaultCount = 1) {
-            const container = document.getElementById('items-container');
-            const div = document.createElement('div');
-            div.className = 'flex gap-1.5 item-row items-center';
-            
-            const selectGroup = document.createElement('select');
-            selectGroup.className = 'item-group border rounded-lg p-2 text-xs font-bold bg-gray-50 text-teal-800';
-            PRODUCT_GROUPS.forEach(grp => {
-                const opt = document.createElement('option');
-                opt.value = grp;
-                opt.innerText = grp;
-                if (grp === defaultGroup) opt.selected = true;
-                selectGroup.appendChild(opt);
+    document.getElementById('rimFormatGroup').classList.toggle('hidden', !secConfig.hasFormat);
+    document.getElementById('setCompositionGroup').classList.toggle('hidden', !secConfig.hasComposition);
+
+    document.getElementById('itemSku').value = item ? item.sku : '';
+    document.getElementById('itemQty').value = item ? item.quantity : 0;
+    document.getElementById('itemName').value = item ? item.name : '';
+    document.getElementById('itemFormat').value = item && item.format ? item.format : '';
+    document.getElementById('itemSortOrder').value = item && item.sort_order != null ? item.sort_order : 100;
+    document.getElementById('itemPublished').checked = item ? Boolean(item.is_published) : false;
+
+    editingImages = item ? [...getItemPhotos(item)] : [];
+    deletedImagesQueue = [];
+    renderExistingPhotosPreview();
+
+    const compContainer = document.getElementById('compRowsContainer');
+    compContainer.innerHTML = '';
+    if (secConfig.hasComposition) {
+      const rows = item && Array.isArray(item.items) && item.items.length > 0
+        ? item.items
+        : [{ group: 'ЗП', name: '', qty: 1 }];
+      rows.forEach((r) => addCompRow(r.group || detectGroup(r.name), r.name, r.qty));
+    }
+
+    document.getElementById('itemModal').classList.add('open');
+  }
+
+  function renderExistingPhotosPreview() {
+    const box = document.getElementById('existingPhotosPreview');
+    box.innerHTML = '';
+    editingImages.forEach((url, idx) => {
+      const div = document.createElement('div');
+      div.className = 'preview-item';
+      div.innerHTML = `<img src="${url}" alt="Фото" />`;
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'preview-del';
+      delBtn.textContent = '✕';
+      delBtn.onclick = () => {
+        deletedImagesQueue.push(url);
+        editingImages.splice(idx, 1);
+        renderExistingPhotosPreview();
+      };
+      div.appendChild(delBtn);
+
+      if (idx > 0) {
+        const mainBtn = document.createElement('button');
+        mainBtn.type = 'button';
+        mainBtn.className = 'preview-main';
+        mainBtn.textContent = 'На 1-е место';
+        mainBtn.onclick = () => {
+          const [moved] = editingImages.splice(idx, 1);
+          editingImages.unshift(moved);
+          renderExistingPhotosPreview();
+        };
+        div.appendChild(mainBtn);
+      }
+      box.appendChild(div);
+    });
+  }
+
+  function addCompRow(group = 'ЗП', name = '', qty = 1) {
+    const row = document.createElement('div');
+    row.className = 'comp-editor-row';
+
+    const select = document.createElement('select');
+    select.className = 'form-control';
+    select.style.padding = '7px 4px';
+    ITEM_GROUPS.forEach((g) => {
+      const opt = document.createElement('option');
+      opt.value = g;
+      opt.textContent = g;
+      if (g === group) opt.selected = true;
+      select.appendChild(opt);
+    });
+
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.className = 'form-control';
+    nameInput.placeholder = 'Наименование';
+    nameInput.value = name;
+
+    const qtyInput = document.createElement('input');
+    qtyInput.type = 'number';
+    qtyInput.className = 'form-control';
+    qtyInput.min = '1';
+    qtyInput.value = qty;
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'btn btn-danger';
+    removeBtn.style.padding = '7px';
+    removeBtn.textContent = '✕';
+    removeBtn.onclick = () => row.remove();
+
+    row.appendChild(select);
+    row.appendChild(nameInput);
+    row.appendChild(qtyInput);
+    row.appendChild(removeBtn);
+    document.getElementById('compRowsContainer').appendChild(row);
+  }
+
+  document.getElementById('addCompRowBtn').addEventListener('click', () => addCompRow());
+
+  document.getElementById('itemForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const saveBtn = document.getElementById('saveItemBtn');
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Сохранение...';
+
+    try {
+      const id = document.getElementById('editItemId').value;
+      const files = Array.from(document.getElementById('itemPhotosInput').files || []);
+      const totalCount = editingImages.length + files.length;
+
+      if (totalCount > 5) {
+        alert(`Максимум 5 фотографий на карточку. Сейчас выбрано: ${totalCount}.`);
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Сохранить';
+        return;
+      }
+
+      const finalImages = [...editingImages];
+      for (const file of files) {
+        const compressed = await compressImage(file);
+        const fileName = `${currentSection}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
+        const { error: upErr } = await db.storage.from('photos').upload(fileName, compressed, {
+          contentType: 'image/jpeg'
+        });
+        if (upErr) throw upErr;
+        const { data: pub } = db.storage.from('photos').getPublicUrl(fileName);
+        finalImages.push(pub.publicUrl);
+      }
+
+      let itemsData = [];
+      if (SECTIONS[currentSection].hasComposition) {
+        document.querySelectorAll('#compRowsContainer .comp-editor-row').forEach((row) => {
+          const [sel, nameInp, qtyInp] = row.querySelectorAll('select, input');
+          if (nameInp.value.trim()) {
+            itemsData.push({
+              group: sel.value,
+              name: nameInp.value.trim(),
+              qty: Number(qtyInp.value) || 1
             });
+          }
+        });
+      }
 
-            const inputName = document.createElement('input');
-            inputName.type = 'text';
-            inputName.placeholder = 'Наименование (SILCAMED...)';
-            inputName.value = defaultName;
-            inputName.className = 'item-name border rounded-lg p-2 flex-1 text-sm bg-white min-w-0';
+      const payload = {
+        category: currentSection,
+        sku: document.getElementById('itemSku').value.trim(),
+        name: document.getElementById('itemName').value.trim(),
+        quantity: Number(document.getElementById('itemQty').value) || 0,
+        format: SECTIONS[currentSection].hasFormat ? document.getElementById('itemFormat').value.trim() : null,
+        items: itemsData,
+        images: finalImages,
+        image_url: finalImages[0] || null,
+        sort_order: Number(document.getElementById('itemSortOrder').value) || 100,
+        is_published: document.getElementById('itemPublished').checked
+      };
 
-            const inputCount = document.createElement('input');
-            inputCount.type = 'number';
-            inputCount.min = '1';
-            inputCount.value = defaultCount;
-            inputCount.className = 'item-count border rounded-lg p-2 w-14 text-sm text-center';
+      if (id) {
+        const { error } = await db.from('gift_sets').update(payload).eq('id', id);
+        if (error) throw error;
+      } else {
+        const { error } = await db.from('gift_sets').insert([payload]);
+        if (error) throw error;
+      }
 
-            const btnRemove = document.createElement('button');
-            btnRemove.type = 'button';
-            btnRemove.className = 'text-red-400 px-1.5 hover:text-red-600';
-            btnRemove.innerText = '✕';
-            btnRemove.onclick = () => div.remove();
+      for (const oldUrl of deletedImagesQueue) {
+        await deletePhotoFromStorage(oldUrl);
+      }
 
-            div.appendChild(selectGroup);
-            div.appendChild(inputName);
-            div.appendChild(inputCount);
-            div.appendChild(btnRemove);
-            container.appendChild(div);
-        }
+      document.getElementById('itemModal').classList.remove('open');
+      await loadItems();
+    } catch (err) {
+      alert('Ошибка при сохранении: ' + err.message);
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Сохранить';
+    }
+  });
 
-        async function login() {
-            const email = document.getElementById('login-email').value;
-            const password = document.getElementById('login-pass').value;
-            const { error } = await db.auth.signInWithPassword({ email, password });
-            if (error) alert('Ошибка входа: ' + error.message);
-            else { closeModals(); checkAuth(); }
-        }
+  async function deleteItem(item) {
+    if (!confirm(`Удалить карточку «${item.name}» и все её фотографии?`)) return;
+    const photos = getItemPhotos(item);
+    for (const url of photos) {
+      await deletePhotoFromStorage(url);
+    }
+    const { error } = await db.from('gift_sets').delete().eq('id', item.id);
+    if (error) {
+      alert('Ошибка удаления: ' + error.message);
+      return;
+    }
+    await loadItems();
+  }
 
-        async function logout() {
-            await db.auth.signOut();
-            checkAuth();
-        }
+  // --- LIGHTBOX ---
+  function openLightbox(images, index, caption) {
+    lightboxImages = images;
+    lightboxIndex = index;
+    document.getElementById('lightboxCaption').textContent = caption;
+    updateLightboxView();
+    document.getElementById('lightbox').classList.add('open');
+  }
 
-        function openLoginModal() { document.getElementById('login-modal').classList.remove('hidden'); }
-        
-        function openAddModal() {
-            const isSets = currentCategory === 'sets';
-            document.getElementById('modal-title').innerText = isSets ? 'Новый подарочный набор' : 'Новая позиция РИМ';
-            document.getElementById('edit-id').value = '';
-            document.getElementById('set-sku').value = '';
-            document.getElementById('set-title').value = '';
-            document.getElementById('set-format').value = '';
-            document.getElementById('set-photo').value = '';
-            document.getElementById('new-files-hint').innerText = '';
-            document.getElementById('set-qty').value = 1;
-            document.getElementById('set-sort').value = 100;
-            document.getElementById('set-published').checked = false;
-            
-            modalExistingPhotos = [];
-            modalRemovedPhotos = [];
-            renderModalPhotos();
+  function updateLightboxView() {
+    document.getElementById('lightboxImg').src = lightboxImages[lightboxIndex];
+    const showNav = lightboxImages.length > 1;
+    document.getElementById('lightboxPrev').classList.toggle('hidden', !showNav);
+    document.getElementById('lightboxNext').classList.toggle('hidden', !showNav);
+  }
 
-            document.getElementById('rim-format-section').classList.toggle('hidden', isSets);
-            document.getElementById('composition-section').classList.toggle('hidden', !isSets);
-            document.getElementById('items-container').innerHTML = '';
-            if (isSets) {
-                addItemRow('ЗП', '', 1);
-                addItemRow('ЗЩ', '', 1);
-            }
-            document.getElementById('set-modal').classList.remove('hidden');
-        }
+  document.getElementById('lightboxClose').onclick = () => document.getElementById('lightbox').classList.remove('open');
+  document.getElementById('lightboxPrev').onclick = () => {
+    lightboxIndex = (lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length;
+    updateLightboxView();
+  };
+  document.getElementById('lightboxNext').onclick = () => {
+    lightboxIndex = (lightboxIndex + 1) % lightboxImages.length;
+    updateLightboxView();
+  };
 
-        function openEditModal(id) {
-            const set = catalogData.find(s => s.id === id);
-            if (!set) return;
-            const isSets = currentCategory === 'sets';
-            document.getElementById('modal-title').innerText = isSets ? 'Редактировать набор' : 'Редактировать РИМ';
-            document.getElementById('edit-id').value = set.id;
-            document.getElementById('set-sku').value = set.sku || '';
-            document.getElementById('set-title').value = set.title;
-            document.getElementById('set-format').value = set.format || '';
-            document.getElementById('set-photo').value = '';
-            document.getElementById('new-files-hint').innerText = '';
-            document.getElementById('set-qty').value = set.quantity;
-            document.getElementById('set-sort').value = set.sort_order ?? 100;
-            document.getElementById('set-published').checked = !!set.is_published;
+  // --- MODAL CLOSING ---
+  document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById(btn.dataset.closeModal).classList.remove('open');
+    });
+  });
 
-            modalExistingPhotos = [...getSetPhotos(set)];
-            modalRemovedPhotos = [];
-            renderModalPhotos();
-            
-            document.getElementById('rim-format-section').classList.toggle('hidden', isSets);
-            document.getElementById('composition-section').classList.toggle('hidden', !isSets);
-            document.getElementById('items-container').innerHTML = '';
-            if (isSets) {
-                if (set.items && set.items.length > 0) {
-                    set.items.forEach(item => addItemRow(resolveGroup(item), item.name, item.count));
-                } else {
-                    addItemRow('ЗП', '', 1);
-                }
-            }
-            document.getElementById('set-modal').classList.remove('hidden');
-        }
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
 
-        function closeModals() {
-            document.getElementById('login-modal').classList.add('hidden');
-            document.getElementById('set-modal').classList.add('hidden');
-        }
+  // --- INIT ---
+  (async function init() {
+    const { data } = await db.auth.getSession();
+    currentUser = data?.session?.user || null;
+    updateAdminUI();
 
-        db.channel('custom-all-channel')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'gift_sets' }, () => loadCatalog())
-            .subscribe();
-
-        checkAuth();
-    </script>
+    const hash = window.location.hash.replace('#', '');
+    if (SECTIONS[hash]) {
+      await openSection(hash);
+    } else {
+      openHub();
+    }
+  })();
+</script>
 </body>
 </html>
