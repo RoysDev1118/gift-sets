@@ -16,6 +16,7 @@
     v2.2.0 - Мультизагрузка до 5 фото на карточку (галерея, выбор обложки, свайпы в лайтбоксе) + фильтр «Только черновики» для админа
     v3.0.0 - Стартовый хаб разделов («Склад: Промо+Сопутка»), компактная шапка с иконками, прямые ссылки (#sets / #rim), Мета-теги Open Graph
     v3.0.1 - Исправлена колонка title при сохранении карточек и возвращено отображение количества между кнопками - / +
+    v3.0.2 - Исправлено сравнение числовых ID карточек (разблокированы кнопки -/+, редактирование, удаление, слайдер фото и лайтбокс)
   -->
   <meta name="theme-color" content="#1a4b84" />
   <meta name="description" content="Каталог подарочных наборов, рекламных и сопутствующих материалов" />
@@ -53,7 +54,6 @@
       flex-direction: column;
     }
 
-    /* Header */
     header {
       background: #ffffff;
       border-bottom: 1px solid var(--border);
@@ -125,7 +125,6 @@
       stroke-linejoin: round;
     }
 
-    /* Main container */
     main {
       flex: 1;
       max-width: 1100px;
@@ -134,7 +133,6 @@
       padding: 20px 16px 40px;
     }
 
-    /* Hub (Home) */
     .hub-container {
       max-width: 440px;
       margin: 28px auto;
@@ -191,7 +189,6 @@
       box-shadow: none;
     }
 
-    /* Section toolbar */
     .section-top {
       display: flex;
       flex-wrap: wrap;
@@ -245,7 +242,6 @@
 
     .add-btn:hover { background: var(--primary-hover); }
 
-    /* Admin Filter Bar */
     .admin-bar {
       background: #ffffff;
       border: 1px solid var(--border);
@@ -276,7 +272,6 @@
       cursor: pointer;
     }
 
-    /* Cards Grid */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -298,7 +293,6 @@
       border: 1.5px dashed var(--draft-border);
     }
 
-    /* Gallery inside card */
     .card-media {
       position: relative;
       width: 100%;
@@ -338,6 +332,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      z-index: 2;
     }
 
     .gallery-arrow.prev { left: 8px; }
@@ -353,6 +348,7 @@
       font-weight: 600;
       padding: 3px 8px;
       border-radius: 999px;
+      z-index: 2;
     }
 
     .draft-badge {
@@ -366,6 +362,7 @@
       padding: 3px 8px;
       border-radius: 6px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+      z-index: 2;
     }
 
     .card-body {
@@ -425,7 +422,6 @@
       align-self: flex-start;
     }
 
-    /* Composition summary & details */
     .comp-summary {
       display: flex;
       flex-wrap: wrap;
@@ -476,7 +472,6 @@
       color: var(--primary);
     }
 
-    /* Admin card footer */
     .card-admin-footer {
       margin-top: auto;
       padding-top: 10px;
@@ -541,7 +536,6 @@
     .btn-del { background: #fee2e2; }
     .btn-del:hover { background: #fecaca; }
 
-    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -612,7 +606,6 @@
       font-family: inherit;
     }
 
-    /* Photo previews in modal */
     .photo-preview-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
@@ -676,7 +669,6 @@
       font-weight: 600;
     }
 
-    /* Composition editor rows */
     .comp-edit-row {
       display: grid;
       grid-template-columns: 82px 1fr 64px 32px;
@@ -739,7 +731,6 @@
 
     .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
-    /* Lightbox */
     .lightbox {
       position: fixed;
       inset: 0;
@@ -799,7 +790,6 @@
       font-weight: 600;
     }
 
-    /* Footer */
     footer {
       text-align: center;
       padding: 16px;
@@ -834,13 +824,11 @@
 </header>
 
 <main>
-  <!-- Стартовый хаб -->
   <section id="hubView" class="hub-container">
     <div class="hub-subtitle">Выберите раздел каталога</div>
     <div id="hubButtons" class="hub-list"></div>
   </section>
 
-  <!-- Раздел каталога -->
   <section id="sectionView" style="display:none;">
     <div class="section-top">
       <div class="section-nav">
@@ -864,7 +852,6 @@
 
 <footer id="appFooter"></footer>
 
-<!-- Модальное окно входа админа -->
 <div id="authModal" class="modal-backdrop">
   <div class="modal" style="max-width:380px;">
     <div class="modal-header">
@@ -885,7 +872,6 @@
   </div>
 </div>
 
-<!-- Модальное окно создания / редактирования -->
 <div id="editModal" class="modal-backdrop">
   <div class="modal">
     <div class="modal-header">
@@ -958,7 +944,6 @@
   </div>
 </div>
 
-<!-- Лайтбокс -->
 <div id="lightbox" class="lightbox" onclick="if(event.target===this) closeLightbox()">
   <button class="lb-close" onclick="closeLightbox()">&times;</button>
   <button class="lb-nav lb-prev" id="lbPrev" onclick="stepLightbox(-1)">‹</button>
@@ -968,7 +953,7 @@
 </div>
 
 <script>
-  const APP_VERSION = 'v3.0.1';
+  const APP_VERSION = 'v3.0.2';
 
   // ВСТАВЬТЕ ВАШИ ДАННЫЕ SUPABASE НИЖЕ:
   const SUPABASE_URL = 'https://wpqbevoyunmsjnnpgous.supabase.co';
@@ -990,24 +975,20 @@
   let cardSlideIndex = {};
   let expandedCards = {};
 
-  // Состояние фото в модалке редактирования
   let modalExistingUrls = [];
   let modalNewFiles = [];
   let modalRemovedUrls = [];
 
-  // Состояние лайтбокса
   let lbImages = [];
   let lbIndex = 0;
   let touchStartX = 0;
 
   document.getElementById('appFooter').textContent = `Промо+ • Версия ${APP_VERSION}`;
 
-  // Регистрация Service Worker
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  // Кнопка установки PWA
   let deferredPrompt;
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
@@ -1023,7 +1004,10 @@
     document.getElementById('installBtn').style.display = 'none';
   });
 
-  // Инициализация
+  function findItemById(id) {
+    return allItems.find(i => String(i.id) === String(id));
+  }
+
   async function init() {
     renderHub();
     const { data: { session } } = await db.auth.getSession();
@@ -1192,18 +1176,19 @@
 
     empty.style.display = 'none';
     grid.innerHTML = visibleItems.map(item => {
+      const idStr = String(item.id);
       const imgs = getCardImages(item);
-      const slideIdx = Math.min(cardSlideIndex[item.id] || 0, Math.max(0, imgs.length - 1));
+      const slideIdx = Math.min(cardSlideIndex[idStr] || 0, Math.max(0, imgs.length - 1));
       const qty = Number(item.quantity) || 0;
       const isDraft = !item.is_published;
 
       let mediaHtml = `<div class="no-photo">Нет фото</div>`;
       if (imgs.length > 0) {
         mediaHtml = `
-          <img src="${imgs[slideIdx]}" alt="${escapeHtml(item.title)}" onclick="openLightbox('${item.id}', ${slideIdx})" />
+          <img src="${imgs[slideIdx]}" alt="${escapeHtml(item.title)}" onclick="openLightbox('${idStr}', ${slideIdx})" />
           ${imgs.length > 1 ? `
-            <button class="gallery-arrow prev" onclick="slideCard('${item.id}', -1)">‹</button>
-            <button class="gallery-arrow next" onclick="slideCard('${item.id}', 1)">›</button>
+            <button type="button" class="gallery-arrow prev" onclick="slideCard('${idStr}', -1)">‹</button>
+            <button type="button" class="gallery-arrow next" onclick="slideCard('${idStr}', 1)">›</button>
             <div class="gallery-counter">${slideIdx + 1} / ${imgs.length}</div>
           ` : ''}
         `;
@@ -1222,7 +1207,7 @@
           .map(([g, total]) => `<span class="group-chip">${escapeHtml(g)}: ${total} шт.</span>`)
           .join('');
 
-        const isExpanded = !!expandedCards[item.id];
+        const isExpanded = !!expandedCards[idStr];
         const details = isExpanded ? `
           <ul class="comp-list">
             ${item.items.map(row => `
@@ -1236,7 +1221,7 @@
 
         compHtml = `
           <div class="comp-summary">${chips}</div>
-          <button class="comp-toggle-btn" onclick="toggleComp('${item.id}')">
+          <button type="button" class="comp-toggle-btn" onclick="toggleComp('${idStr}')">
             ${isExpanded ? '▲ Скрыть состав' : '▼ Показать полный состав'}
           </button>
           ${details}
@@ -1250,13 +1235,13 @@
       const adminFooter = currentUser ? `
         <div class="card-admin-footer">
           <div class="qty-controls">
-            <button class="qty-btn" onclick="changeQty('${item.id}', -1)">−</button>
+            <button type="button" class="qty-btn" onclick="changeQty('${idStr}', -1)">−</button>
             <span class="qty-val">${qty}</span>
-            <button class="qty-btn" onclick="changeQty('${item.id}', 1)">+</button>
+            <button type="button" class="qty-btn" onclick="changeQty('${idStr}', 1)">+</button>
           </div>
           <div class="admin-card-actions">
-            <button class="card-action-btn btn-edit" title="Редактировать" onclick="openEditModal('${item.id}')">✏️</button>
-            <button class="card-action-btn btn-del" title="Удалить" onclick="deleteCard('${item.id}')">🗑️</button>
+            <button type="button" class="card-action-btn btn-edit" title="Редактировать" onclick="openEditModal('${idStr}')">✏️</button>
+            <button type="button" class="card-action-btn btn-del" title="Удалить" onclick="deleteCard('${idStr}')">🗑️</button>
           </div>
         </div>
       ` : '';
@@ -1283,35 +1268,36 @@
   }
 
   function slideCard(id, dir) {
-    const item = allItems.find(i => i.id === id);
+    const item = findItemById(id);
     if (!item) return;
     const imgs = getCardImages(item);
     if (imgs.length < 2) return;
-    const cur = cardSlideIndex[id] || 0;
-    cardSlideIndex[id] = (cur + dir + imgs.length) % imgs.length;
+    const idStr = String(id);
+    const cur = cardSlideIndex[idStr] || 0;
+    cardSlideIndex[idStr] = (cur + dir + imgs.length) % imgs.length;
     renderCards();
   }
 
   function toggleComp(id) {
-    expandedCards[id] = !expandedCards[id];
+    const idStr = String(id);
+    expandedCards[idStr] = !expandedCards[idStr];
     renderCards();
   }
 
   async function changeQty(id, delta) {
-    const item = allItems.find(i => i.id === id);
+    const item = findItemById(id);
     if (!item) return;
     const newQty = Math.max(0, (Number(item.quantity) || 0) + delta);
     item.quantity = newQty;
     renderCards();
 
-    const { error } = await db.from('gift_sets').update({ quantity: newQty }).eq('id', id);
+    const { error } = await db.from('gift_sets').update({ quantity: newQty }).eq('id', item.id);
     if (error) {
       alert('Не удалось обновить количество: ' + error.message);
       loadCards();
     }
   }
 
-  // Модалка редактирования / создания
   function openEditModal(id = null) {
     const isSets = currentSection.type === 'sets';
     const isRim = currentSection.type === 'rim';
@@ -1323,8 +1309,8 @@
     modalNewFiles = [];
     modalRemovedUrls = [];
 
-    if (id) {
-      const item = allItems.find(i => i.id === id);
+    if (id !== null && id !== '') {
+      const item = findItemById(id);
       if (!item) return;
       document.getElementById('editModalTitle').textContent = 'Редактировать позицию';
       document.getElementById('editId').value = item.id;
@@ -1427,7 +1413,6 @@
     renderModalPhotoPreviews();
   }
 
-  // Сжатие фото до 1200px JPEG
   function compressImage(file, maxSize = 1200, quality = 0.85) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -1538,7 +1523,7 @@
   }
 
   async function deleteCard(id) {
-    const item = allItems.find(i => i.id === id);
+    const item = findItemById(id);
     if (!item) return;
     if (!confirm(`Удалить позицию «${item.title}»?`)) return;
 
@@ -1547,7 +1532,7 @@
       await deletePhotoFromStorage(url);
     }
 
-    const { error } = await db.from('gift_sets').delete().eq('id', id);
+    const { error } = await db.from('gift_sets').delete().eq('id', item.id);
     if (error) {
       alert('Ошибка удаления: ' + error.message);
     } else {
@@ -1555,9 +1540,8 @@
     }
   }
 
-  // Лайтбокс
   function openLightbox(itemId, startIdx = 0) {
-    const item = allItems.find(i => i.id === itemId);
+    const item = findItemById(itemId);
     if (!item) return;
     lbImages = getCardImages(item);
     if (lbImages.length === 0) return;
