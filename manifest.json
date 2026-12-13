@@ -1,18 +1,21 @@
 {
-  "name": "Склад: Наборы и РИМ",
-  "short_name": "РИМ+",
-  "description": "Интерактивный каталог подарочных наборов и рекламных материалов",
+  "name": "Склад: Промо+Сопутка",
+  "short_name": "Промо+",
+  "description": "Каталог подарочных наборов, рекламных и сопутствующих материалов",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f3f4f6",
-  "theme_color": "#0f766e",
-  "orientation": "portrait",
+  "background_color": "#f4f6f9",
+  "theme_color": "#1a4b84",
   "icons": [
     {
-      "src": "./icon.png",
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/png"
     }
   ]
 }
