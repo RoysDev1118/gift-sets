@@ -4,47 +4,50 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>Склад: Промо+Сопутка</title>
-<!--
-  История версий:
-  v1.0.0 - Базовый каталог наборов + Supabase
-  v1.1.0 - Свободный ввод позиций состава
-  v1.2.0 - Редактирование карточек + PWA
-  v1.3.0 - Поле Артикул + автоудаление неиспользуемых фото из Storage
-  v2.0.0 - Разделение на вкладки (Наборы / РИМ), сжатие фото до 1200px, лайтбокс, версионирование
-  v2.1.0 - Сводный состав по группам (ЗП, ЗЩ, ОПР, ЗН, ОСВ) + раскрытие, типы/форматы РИМ, модерация (Черновики), ручная сортировка
-  v2.1.1 - Справочник типов РИМ уточнен по реальной номенклатуре
-  v2.2.0 - Мультизагрузка до 5 фото на карточку (галерея, выбор обложки, свайпы в лайтбоксе) + фильтр «Только черновики» для админа
-  v3.0.0 - Стартовый хаб разделов («Склад: Промо+Сопутка»), компактная шапка с иконками, прямые ссылки (#sets / #rim), Мета-теги Open Graph
--->
-  <link rel="manifest" href="manifest.json" />
+  <!--
+    История версий:
+    v1.0.0 - Базовый каталог наборов + Supabase
+    v1.1.0 - Свободный ввод позиций состава
+    v1.2.0 - Редактирование карточек + PWA
+    v1.3.0 - Поле Артикул + автоудаление неиспользуемых фото из Storage
+    v2.0.0 - Разделение на вкладки (Наборы / РИМ), сжатие фото до 1200px, лайтбокс, версионирование
+    v2.1.0 - Сводный состав по группам (ЗП, ЗЩ, ОПР, ЗН, ОСВ) + раскрытие, типы/форматы РИМ, модерация (Черновики), ручная сортировка
+    v2.1.1 - Справочник типов РИМ уточнен по реальной номенклатуре
+    v2.2.0 - Мультизагрузка до 5 фото на карточку (галерея, выбор обложки, свайпы в лайтбоксе) + фильтр «Только черновики» для админа
+    v3.0.0 - Стартовый хаб разделов («Склад: Промо+Сопутка»), компактная шапка с иконками, прямые ссылки (#sets / #rim), Мета-теги Open Graph
+    v3.0.1 - Исправлена колонка title при сохранении карточек и возвращено отображение количества между кнопками - / +
+  -->
   <meta name="theme-color" content="#1a4b84" />
   <meta name="description" content="Каталог подарочных наборов, рекламных и сопутствующих материалов" />
   <meta property="og:title" content="Склад: Промо+Сопутка" />
   <meta property="og:description" content="Актуальные остатки, фото и состав наборов, РИМ и сопутствующих материалов" />
   <meta property="og:image" content="https://roysdev1118.github.io/promo-plus/icon.png" />
-
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --primary: #1a4b84;
-      --primary-hover: #133863;
+      --primary-hover: #143a66;
       --bg: #f4f6f9;
       --card-bg: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
       --danger: #dc2626;
-      --success: #059669;
-      --draft-bg: #fef3c7;
-      --draft-text: #92400e;
+      --draft-bg: #fef9c3;
+      --draft-border: #f59e0b;
+      --radius: 14px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -57,9 +60,10 @@
       padding: 12px 16px;
       position: sticky;
       top: 0;
-      z-index: 100;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      z-index: 50;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
     }
+
     .header-inner {
       max-width: 1100px;
       margin: 0 auto;
@@ -68,30 +72,33 @@
       justify-content: space-between;
       gap: 12px;
     }
+
     .brand {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-weight: 700;
       font-size: 18px;
+      font-weight: 700;
       color: var(--primary);
       cursor: pointer;
       user-select: none;
-      text-decoration: none;
     }
+
     .brand:hover { opacity: 0.85; }
+
     .header-actions {
       display: flex;
       align-items: center;
       gap: 8px;
     }
+
     .icon-btn {
-      width: 40px;
-      height: 40px;
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #f9fafb;
-      color: var(--primary);
+      background: #f8fafc;
+      color: var(--text);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -99,114 +106,160 @@
       transition: all 0.15s;
       position: relative;
     }
-    .icon-btn:hover { background: #eef2ff; border-color: #c7d2fe; }
-    .icon-btn.admin-active {
-      background: #ecfdf5;
-      border-color: #6ee7b7;
-      color: var(--success);
-    }
-    .icon-btn svg { width: 20px; height: 20px; }
 
-    /* Container */
+    .icon-btn:hover { background: #eef2f6; }
+
+    .icon-btn.admin-active {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #15803d;
+    }
+
+    .icon-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Main container */
     main {
+      flex: 1;
       max-width: 1100px;
       width: 100%;
       margin: 0 auto;
       padding: 20px 16px 40px;
-      flex: 1;
     }
 
-    /* Hub (Start Screen) */
+    /* Hub (Home) */
     .hub-container {
-      max-width: 460px;
+      max-width: 440px;
       margin: 28px auto;
+      text-align: center;
+    }
+
+    .hub-subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 18px;
+    }
+
+    .hub-list {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
-    .hub-title {
-      text-align: center;
-      font-size: 15px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
+
     .hub-btn {
+      width: 100%;
+      padding: 18px 20px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--primary);
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      width: 100%;
-      padding: 20px 24px;
-      font-size: 19px;
-      font-weight: 700;
-      color: var(--primary);
-      background: #ffffff;
-      border: 2px solid #dbeafe;
-      border-radius: 14px;
+      gap: 10px;
       cursor: pointer;
-      box-shadow: 0 2px 6px rgba(26, 75, 132, 0.06);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
       transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
     }
+
     .hub-btn:hover {
-      transform: translateY(-2px);
+      transform: translateY(-1px);
       border-color: var(--primary);
-      box-shadow: 0 6px 14px rgba(26, 75, 132, 0.12);
-    }
-    .hub-btn.coming-soon {
-      background: #f8fafc;
-      border: 2px dashed #cbd5e1;
-      color: #64748b;
-      font-size: 17px;
-      box-shadow: none;
-    }
-    .hub-btn.coming-soon:hover {
-      border-color: #94a3b8;
-      color: #475569;
+      box-shadow: 0 4px 12px rgba(26, 75, 132, 0.1);
     }
 
-    /* Section Top Bar */
-    .section-nav {
+    .hub-btn.hub-placeholder {
+      background: #f8fafc;
+      border: 1.5px dashed #cbd5e1;
+      color: var(--muted);
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .hub-btn.hub-placeholder:hover {
+      transform: none;
+      border-color: #cbd5e1;
+      box-shadow: none;
+    }
+
+    /* Section toolbar */
+    .section-top {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       margin-bottom: 16px;
     }
-    .back-btn {
-      display: inline-flex;
+
+    .section-nav {
+      display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 9px 14px;
+      gap: 10px;
+    }
+
+    .back-btn {
       background: #ffffff;
       border: 1px solid var(--border);
+      padding: 8px 14px;
       border-radius: 10px;
       font-size: 14px;
       font-weight: 600;
-      color: var(--primary);
-      cursor: pointer;
-    }
-    .back-btn:hover { background: #f1f5f9; }
-    .section-heading {
-      font-size: 20px;
-      font-weight: 700;
       color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    /* Admin Toolbar */
+    .back-btn:hover { background: #f1f5f9; }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .add-btn {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .add-btn:hover { background: var(--primary-hover); }
+
+    /* Admin Filter Bar */
     .admin-bar {
       background: #ffffff;
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 16px;
+      border-radius: 10px;
+      padding: 10px 14px;
       margin-bottom: 16px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      flex-wrap: wrap;
+      gap: 10px;
     }
-    .draft-filter {
+
+    .draft-toggle {
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -215,171 +268,180 @@
       cursor: pointer;
       user-select: none;
     }
-    .draft-filter input { width: 17px; height: 17px; accent-color: var(--primary); }
 
-    /* Buttons */
-    .btn {
-      padding: 9px 16px;
-      border-radius: 9px;
-      border: none;
-      font-size: 14px;
-      font-weight: 600;
+    .draft-toggle input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: background 0.15s;
     }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-secondary { background: #e5e7eb; color: #374151; }
-    .btn-secondary:hover { background: #d1d5db; }
-    .btn-danger { background: #fee2e2; color: var(--danger); }
-    .btn-danger:hover { background: #fecaca; }
 
-    /* Grid & Cards */
+    /* Cards Grid */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
     }
+
     .card {
       background: var(--card-bg);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: var(--radius);
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
-      position: relative;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
     }
+
     .card.is-draft {
-      border: 2px dashed #f59e0b;
-      background: #fffbeb;
+      background: var(--draft-bg);
+      border: 1.5px dashed var(--draft-border);
     }
-    .card-img-wrap {
+
+    /* Gallery inside card */
+    .card-media {
       position: relative;
       width: 100%;
-      aspect-ratio: 4 / 3;
+      height: 220px;
       background: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       overflow: hidden;
-      cursor: zoom-in;
     }
-    .card-img-wrap img {
+
+    .card-media img {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      display: block;
+      cursor: zoom-in;
     }
-    .badge-sku {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      background: rgba(17, 24, 39, 0.8);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
+
+    .no-photo {
+      color: var(--muted);
+      font-size: 13px;
     }
-    .badge-qty {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      background: rgba(255, 255, 255, 0.95);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.12);
-    }
-    .badge-qty.zero { background: #fee2e2; color: var(--danger); }
-    .badge-draft {
-      position: absolute;
-      bottom: 10px;
-      left: 10px;
-      background: var(--draft-bg);
-      color: var(--draft-text);
-      border: 1px solid #f59e0b;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
-    }
-    .gallery-nav {
+
+    .gallery-arrow {
       position: absolute;
       top: 50%;
       transform: translateY(-50%);
+      background: rgba(15, 23, 42, 0.55);
+      color: #ffffff;
+      border: none;
       width: 30px;
       height: 30px;
       border-radius: 50%;
-      background: rgba(0,0,0,0.55);
-      color: #fff;
-      border: none;
       font-size: 18px;
+      line-height: 1;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .gallery-prev { left: 8px; }
-    .gallery-next { right: 8px; }
+
+    .gallery-arrow.prev { left: 8px; }
+    .gallery-arrow.next { right: 8px; }
+
     .gallery-counter {
       position: absolute;
-      bottom: 10px;
-      right: 10px;
-      background: rgba(0,0,0,0.65);
-      color: #fff;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.65);
+      color: #ffffff;
       font-size: 11px;
-      padding: 2px 8px;
+      font-weight: 600;
+      padding: 3px 8px;
       border-radius: 999px;
     }
 
+    .draft-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: #f59e0b;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+
     .card-body {
-      padding: 14px 16px;
+      padding: 14px;
       flex: 1;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
-    .card-title-row {
+
+    .card-meta {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 8px;
-    }
-    .card-title {
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--text);
-    }
-    .badge-format {
-      background: #e0e7ff;
-      color: #3730a3;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 6px;
-      white-space: nowrap;
+      flex-wrap: wrap;
     }
 
-    /* Composition summary */
+    .sku-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      background: #f1f5f9;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .stock-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .stock-badge.zero {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text);
+    }
+
+    .format-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      background: #e0f2fe;
+      padding: 3px 9px;
+      border-radius: 6px;
+      align-self: flex-start;
+    }
+
+    /* Composition summary & details */
     .comp-summary {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
     }
-    .group-pill {
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      color: #166534;
+
+    .group-chip {
       font-size: 12px;
       font-weight: 600;
+      background: #eef2ff;
+      color: #3730a3;
       padding: 3px 8px;
       border-radius: 6px;
     }
-    .toggle-comp-btn {
+
+    .comp-toggle-btn {
       background: none;
       border: none;
       color: var(--primary);
@@ -389,19 +451,29 @@
       text-align: left;
       padding: 2px 0;
     }
-    .comp-full {
+
+    .comp-toggle-btn:hover { text-decoration: underline; }
+
+    .comp-list {
       list-style: none;
       border-top: 1px solid var(--border);
       padding-top: 8px;
-      font-size: 13px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
+      font-size: 13px;
     }
-    .comp-full li {
+
+    .comp-list li {
       display: flex;
       justify-content: space-between;
       gap: 8px;
+    }
+
+    .comp-list-qty {
+      font-weight: 600;
+      white-space: nowrap;
+      color: var(--primary);
     }
 
     /* Admin card footer */
@@ -414,52 +486,95 @@
       justify-content: space-between;
       gap: 8px;
     }
+
     .qty-controls {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 6px;
     }
+
     .qty-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 7px;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      background: #f9fafb;
+      background: #f8fafc;
+      font-size: 18px;
       font-weight: 700;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
     }
-    .qty-btn:hover { background: #e5e7eb; }
 
-    /* Modal */
+    .qty-btn:hover { background: #e2e8f0; }
+
+    .qty-val {
+      min-width: 34px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .admin-card-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-action-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-edit { background: #e2e8f0; }
+    .btn-edit:hover { background: #cbd5e1; }
+    .btn-del { background: #fee2e2; }
+    .btn-del:hover { background: #fecaca; }
+
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.6);
+      background: rgba(15, 23, 42, 0.55);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 200;
-      overflow-y: auto;
+      z-index: 100;
     }
+
     .modal-backdrop.open { display: flex; }
+
     .modal {
-      background: #fff;
-      border-radius: 14px;
+      background: #ffffff;
+      border-radius: var(--radius);
       width: 100%;
-      max-width: 520px;
-      max-height: 92vh;
+      max-width: 540px;
+      max-height: 90vh;
       overflow-y: auto;
       padding: 20px;
-      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15);
     }
+
     .modal-header {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       margin-bottom: 16px;
     }
+
     .modal-title { font-size: 18px; font-weight: 700; }
+
     .close-btn {
       background: none;
       border: none;
@@ -467,78 +582,162 @@
       cursor: pointer;
       color: var(--muted);
     }
+
     .form-group { margin-bottom: 14px; }
+
     .form-group label {
       display: block;
       font-size: 13px;
       font-weight: 600;
       margin-bottom: 5px;
-      color: #374151;
+      color: var(--text);
     }
-    .form-control {
-      width: 100%;
-      padding: 9px 11px;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
-      font-size: 14px;
-    }
+
     .form-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
 
-    /* Existing photos preview in modal */
-    .preview-list {
-      display: flex;
-      flex-wrap: wrap;
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    input[type="password"],
+    select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    /* Photo previews in modal */
+    .photo-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
       gap: 8px;
       margin-top: 8px;
     }
+
     .preview-item {
       position: relative;
-      width: 76px;
-      height: 76px;
+      border: 1px solid var(--border);
       border-radius: 8px;
       overflow: hidden;
-      border: 1px solid var(--border);
+      height: 84px;
+      background: #f8fafc;
     }
-    .preview-item img { width: 100%; height: 100%; object-fit: cover; }
+
+    .preview-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
     .preview-del {
       position: absolute;
-      top: 2px;
-      right: 2px;
-      background: rgba(220,38,38,0.9);
+      top: 3px;
+      right: 3px;
+      background: rgba(220, 38, 38, 0.9);
       color: #fff;
       border: none;
-      border-radius: 4px;
       width: 20px;
       height: 20px;
+      border-radius: 50%;
       font-size: 12px;
       cursor: pointer;
+      line-height: 1;
     }
-    .preview-main {
+
+    .preview-cover-btn {
       position: absolute;
       bottom: 0;
       left: 0;
       right: 0;
-      background: rgba(26,75,132,0.85);
+      background: rgba(15, 23, 42, 0.72);
+      color: #fff;
+      border: none;
+      font-size: 10px;
+      padding: 3px;
+      cursor: pointer;
+    }
+
+    .preview-cover-badge {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(22, 163, 74, 0.88);
       color: #fff;
       font-size: 10px;
       text-align: center;
-      padding: 2px;
-      cursor: pointer;
-      border: none;
+      padding: 3px;
+      font-weight: 600;
     }
 
     /* Composition editor rows */
-    .comp-editor-row {
+    .comp-edit-row {
       display: grid;
       grid-template-columns: 82px 1fr 64px 32px;
       gap: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       align-items: center;
     }
+
+    .remove-row-btn {
+      background: #fee2e2;
+      color: var(--danger);
+      border: none;
+      height: 36px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .add-row-btn {
+      background: #f1f5f9;
+      border: 1px dashed #94a3b8;
+      color: var(--primary);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    .publish-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .publish-box input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--success);
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 11px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
     /* Lightbox */
     .lightbox {
@@ -548,27 +747,34 @@
       display: none;
       align-items: center;
       justify-content: center;
-      z-index: 300;
-      flex-direction: column;
+      z-index: 200;
+      touch-action: pinch-zoom;
     }
+
     .lightbox.open { display: flex; }
+
     .lightbox img {
       max-width: 94vw;
-      max-height: 82vh;
+      max-height: 86vh;
       object-fit: contain;
       border-radius: 6px;
     }
-    .lightbox-close {
+
+    .lb-close {
       position: absolute;
       top: 16px;
-      right: 20px;
+      right: 18px;
+      background: rgba(255,255,255,0.15);
       color: #fff;
-      font-size: 32px;
-      background: none;
       border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      font-size: 24px;
       cursor: pointer;
     }
-    .lightbox-nav {
+
+    .lb-nav {
       position: absolute;
       top: 50%;
       transform: translateY(-50%);
@@ -581,12 +787,16 @@
       font-size: 24px;
       cursor: pointer;
     }
-    .lightbox-prev { left: 14px; }
-    .lightbox-next { right: 14px; }
-    .lightbox-caption {
-      color: #e5e7eb;
-      margin-top: 12px;
+
+    .lb-prev { left: 14px; }
+    .lb-next { right: 14px; }
+
+    .lb-counter {
+      position: absolute;
+      bottom: 18px;
+      color: #e2e8f0;
       font-size: 14px;
+      font-weight: 600;
     }
 
     /* Footer */
@@ -596,14 +806,12 @@
       font-size: 12px;
       color: var(--muted);
     }
-    .hidden { display: none !important; }
+
     .empty-state {
       text-align: center;
       padding: 40px 16px;
       color: var(--muted);
-      background: #fff;
-      border-radius: 12px;
-      border: 1px dashed var(--border);
+      font-size: 15px;
     }
   </style>
 </head>
@@ -611,331 +819,329 @@
 
 <header>
   <div class="header-inner">
-    <div class="brand" id="brandHomeBtn" title="На главный экран">
+    <div class="brand" onclick="goHome()" title="На главный экран">
       <span>📦 Склад: Промо+Сопутка</span>
     </div>
     <div class="header-actions">
-      <!-- Кнопка установки PWA (иконка) -->
-      <button class="icon-btn hidden" id="installBtn" title="Установить приложение">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="7 10 12 15 17 10"/>
-          <line x1="12" y1="15" x2="12" y2="3"/>
-        </svg>
+      <button id="installBtn" class="icon-btn" style="display:none;" title="Установить приложение">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       </button>
-      <!-- Кнопка входа/профиля админа (иконка) -->
-      <button class="icon-btn" id="adminToggleBtn" title="Вход для администратора">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-          <circle cx="12" cy="7" r="4"/>
-        </svg>
+      <button id="authBtn" class="icon-btn" onclick="handleAuthClick()" title="Вход для администратора">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
       </button>
     </div>
   </div>
 </header>
 
 <main>
-  <!-- ГЛАВНЫЙ ЭКРАН (ХАБ РАЗДЕЛОВ) -->
+  <!-- Стартовый хаб -->
   <section id="hubView" class="hub-container">
-    <div class="hub-title">Выберите раздел каталога</div>
-    <button class="hub-btn" data-open-section="sets">
-      <span>🎁</span>
-      <span>Подарочные наборы</span>
-    </button>
-    <button class="hub-btn" data-open-section="rim">
-      <span>📢</span>
-      <span>РИМ</span>
-    </button>
-    <button class="hub-btn coming-soon" id="comingSoonBtn">
-      <span>✨ Скоро: новый раздел</span>
-    </button>
+    <div class="hub-subtitle">Выберите раздел каталога</div>
+    <div id="hubButtons" class="hub-list"></div>
   </section>
 
-  <!-- ЭКРАН ВЫБРАННОГО РАЗДЕЛА -->
-  <section id="sectionView" class="hidden">
-    <div class="section-nav">
-      <button class="back-btn" id="backToHubBtn">← В главное меню</button>
-      <h1 class="section-heading" id="sectionTitle">Подарочные наборы</h1>
+  <!-- Раздел каталога -->
+  <section id="sectionView" style="display:none;">
+    <div class="section-top">
+      <div class="section-nav">
+        <button class="back-btn" onclick="goHome()">← В главное меню</button>
+        <h2 id="currentSectionTitle" class="section-title"></h2>
+      </div>
+      <button id="addCardBtn" class="add-btn" style="display:none;" onclick="openEditModal()">+ Добавить позицию</button>
     </div>
 
-    <!-- Панель администратора -->
-    <div class="admin-bar hidden" id="adminBar">
-      <label class="draft-filter">
-        <input type="checkbox" id="onlyDraftsCheckbox" />
-        <span>📝 Только черновики (<span id="draftCount">0</span>)</span>
+    <div id="adminFilterBar" class="admin-bar" style="display:none;">
+      <label class="draft-toggle">
+        <input type="checkbox" id="onlyDraftsCheckbox" onchange="renderCards()" />
+        <span>📝 Только черновики (<span id="draftsCount">0</span>)</span>
       </label>
-      <button class="btn btn-primary" id="addNewBtn">+ Добавить карточку</button>
     </div>
 
-    <div id="cardsContainer" class="grid"></div>
+    <div id="cardsGrid" class="grid"></div>
+    <div id="emptyState" class="empty-state" style="display:none;">В этом разделе пока нет карточек.</div>
   </section>
 </main>
 
-<footer>
-  Промо+ • Версия <span id="appVersionLabel"></span>
-</footer>
+<footer id="appFooter"></footer>
 
-<!-- МОДАЛЬНОЕ ОКНО ВХОДА АДМИНИСТРАТОРА -->
-<div class="modal-backdrop" id="authModal">
-  <div class="modal" style="max-width: 380px;">
+<!-- Модальное окно входа админа -->
+<div id="authModal" class="modal-backdrop">
+  <div class="modal" style="max-width:380px;">
     <div class="modal-header">
-      <div class="modal-title" id="authModalTitle">Вход администратора</div>
-      <button class="close-btn" data-close-modal="authModal">&times;</button>
+      <div class="modal-title">Вход администратора</div>
+      <button class="close-btn" onclick="closeModal('authModal')">&times;</button>
     </div>
-    <form id="loginForm">
+    <form onsubmit="loginAdmin(event)">
       <div class="form-group">
         <label>Email</label>
-        <input type="email" id="loginEmail" class="form-control" required />
+        <input type="email" id="adminEmail" required placeholder="admin@example.com" />
       </div>
       <div class="form-group">
         <label>Пароль</label>
-        <input type="password" id="loginPassword" class="form-control" required />
+        <input type="password" id="adminPassword" required placeholder="••••••••" />
       </div>
-      <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Войти</button>
+      <button type="submit" class="submit-btn" id="loginSubmitBtn">Войти</button>
     </form>
-    <div id="loggedInBox" class="hidden">
-      <p style="font-size:14px; margin-bottom:14px;">Вы вошли как администратор (<strong id="adminEmailDisplay"></strong>).</p>
-      <button type="button" id="logoutBtn" class="btn btn-danger" style="width:100%; justify-content:center;">Выйти из режима админа</button>
-    </div>
   </div>
 </div>
 
-<!-- МОДАЛЬНОЕ ОКНО ДОБАВЛЕНИЯ / РЕДАКТИРОВАНИЯ КАРТОЧКИ -->
-<div class="modal-backdrop" id="itemModal">
+<!-- Модальное окно создания / редактирования -->
+<div id="editModal" class="modal-backdrop">
   <div class="modal">
     <div class="modal-header">
-      <div class="modal-title" id="itemModalTitle">Новая карточка</div>
-      <button class="close-btn" data-close-modal="itemModal">&times;</button>
+      <div class="modal-title" id="editModalTitle">Новая позиция</div>
+      <button class="close-btn" onclick="closeModal('editModal')">&times;</button>
     </div>
-    <form id="itemForm">
-      <input type="hidden" id="editItemId" />
+    <form onsubmit="saveCard(event)">
+      <input type="hidden" id="editId" />
+
       <div class="form-row">
         <div class="form-group">
-          <label>Артикул *</label>
-          <input type="text" id="itemSku" class="form-control" required placeholder="Например: НП10225" />
+          <label>Артикул</label>
+          <input type="text" id="fieldSku" placeholder="Например: 1797023" />
         </div>
         <div class="form-group">
-          <label>Количество (шт.) *</label>
-          <input type="number" id="itemQty" class="form-control" required min="0" value="0" />
+          <label>Количество (шт.)</label>
+          <input type="number" id="fieldQty" value="0" min="0" required />
         </div>
       </div>
 
       <div class="form-group">
-        <label>Наименование *</label>
-        <input type="text" id="itemName" class="form-control" required placeholder="Название позиции" />
+        <label>Наименование</label>
+        <input type="text" id="fieldTitle" required placeholder="Введите название" />
       </div>
 
-      <!-- Поле формата только для РИМ -->
-      <div class="form-group hidden" id="rimFormatGroup">
-        <label>Тип / Формат РИМ</label>
-        <input type="text" id="itemFormat" list="rimFormatsList" class="form-control" placeholder="Выберите из списка или введите свой" />
-        <datalist id="rimFormatsList">
-          <option value="Листовка А4">
-          <option value="Листовка А5">
-          <option value="Листовка А6">
-          <option value="Буклет, 1 фальц">
-          <option value="Буклет, 3 фальца">
-          <option value="Еврофлаер, 2 фальца">
-          <option value="Медплакат А3">
-          <option value="Календарь">
-          <option value="Купон на скидку">
-          <option value="Воблер">
-          <option value="Шелфтокер">
-          <option value="Пакет фирменный">
-        </datalist>
-      </div>
-
-      <!-- Блок состава только для Наборов -->
-      <div class="form-group" id="setCompositionGroup">
-        <label>Состав набора</label>
-        <div id="compRowsContainer"></div>
-        <button type="button" class="btn btn-secondary" id="addCompRowBtn" style="font-size:13px; padding:6px 12px;">+ Добавить позицию</button>
-      </div>
-
-      <!-- Фотографии (до 5 шт) -->
-      <div class="form-group">
-        <label>Фотографии (до 5 шт., сжимаются автоматически)</label>
-        <input type="file" id="itemPhotosInput" class="form-control" accept="image/*" multiple />
-        <div class="preview-list" id="existingPhotosPreview"></div>
-      </div>
-
-      <div class="form-row" style="align-items:center;">
+      <div class="form-row">
+        <div class="form-group" id="formatFieldGroup" style="display:none;">
+          <label>Формат / Тип РИМ</label>
+          <input type="text" id="fieldFormat" list="rimFormatsList" placeholder="Выберите или впишите" />
+          <datalist id="rimFormatsList">
+            <option value="Листовка А4">
+            <option value="Листовка А5">
+            <option value="Листовка А6">
+            <option value="Буклет, 1 фальц">
+            <option value="Буклет, 3 фальца">
+            <option value="Еврофлаер, 2 фальца">
+            <option value="Медплакат А3">
+            <option value="Календарь">
+            <option value="Купон на скидку">
+            <option value="Воблер">
+            <option value="Шелфтокер">
+            <option value="Пакет фирменный">
+          </datalist>
+        </div>
         <div class="form-group">
           <label>Порядок показа (меньше = выше)</label>
-          <input type="number" id="itemSortOrder" class="form-control" value="100" />
-        </div>
-        <div class="form-group" style="padding-top:18px;">
-          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-            <input type="checkbox" id="itemPublished" style="width:18px; height:18px; accent-color:var(--primary);" />
-            <span>Опубликовать для менеджеров</span>
-          </label>
+          <input type="number" id="fieldSort" value="100" />
         </div>
       </div>
 
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
-        <button type="button" class="btn btn-secondary" data-close-modal="itemModal">Отмена</button>
-        <button type="submit" class="btn btn-primary" id="saveItemBtn">Сохранить</button>
+      <div class="form-group">
+        <label>Фотографии (до 5 шт., сжимаются автоматически)</label>
+        <input type="file" id="fieldPhotos" accept="image/*" multiple onchange="handleNewPhotosSelect(event)" />
+        <div id="photoPreviewGrid" class="photo-preview-grid"></div>
       </div>
+
+      <div class="form-group" id="compositionFieldGroup">
+        <label>Состав набора (Группа + Название + Кол-во)</label>
+        <div id="compRowsContainer"></div>
+        <button type="button" class="add-row-btn" onclick="addCompRow()">+ Добавить позицию в состав</button>
+      </div>
+
+      <div class="publish-box">
+        <input type="checkbox" id="fieldPublished" />
+        <label for="fieldPublished" style="margin:0; cursor:pointer; font-weight:600;">Опубликовать для менеджеров</label>
+      </div>
+
+      <button type="submit" class="submit-btn" id="saveCardBtn">Сохранить</button>
     </form>
   </div>
 </div>
 
-<!-- ЛАЙТБОКС -->
-<div class="lightbox" id="lightbox">
-  <button class="lightbox-close" id="lightboxClose">&times;</button>
-  <button class="lightbox-nav lightbox-prev" id="lightboxPrev">&#8249;</button>
-  <img id="lightboxImg" src="" alt="Просмотр" />
-  <button class="lightbox-nav lightbox-next" id="lightboxNext">&#8250;</button>
-  <div class="lightbox-caption" id="lightboxCaption"></div>
+<!-- Лайтбокс -->
+<div id="lightbox" class="lightbox" onclick="if(event.target===this) closeLightbox()">
+  <button class="lb-close" onclick="closeLightbox()">&times;</button>
+  <button class="lb-nav lb-prev" id="lbPrev" onclick="stepLightbox(-1)">‹</button>
+  <img id="lbImg" src="" alt="Просмотр" />
+  <button class="lb-nav lb-next" id="lbNext" onclick="stepLightbox(1)">›</button>
+  <div class="lb-counter" id="lbCounter"></div>
 </div>
 
 <script>
-  const APP_VERSION = 'v3.0.0';
+  const APP_VERSION = 'v3.0.1';
 
-  // ВПИШИТЕ ВАШИ ДАННЫЕ SUPABASE НИЖЕ:
+  // ВСТАВЬТЕ ВАШИ ДАННЫЕ SUPABASE НИЖЕ:
   const SUPABASE_URL = 'https://wpqbevoyunmsjnnpgous.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_-dyZ6i8DYYOVKOK6tE1fIw_Glu_KqEF';
 
-  const SECTIONS = {
-    sets: {
-      key: 'sets',
-      title: '🎁 Подарочные наборы',
-      hasComposition: true,
-      hasFormat: false
-    },
-    rim: {
-      key: 'rim',
-      title: '📢 РИМ',
-      hasComposition: false,
-      hasFormat: true
-    }
-  };
+  const SECTIONS = [
+    { id: 'sets', title: 'Подарочные наборы', icon: '🎁', type: 'sets', active: true },
+    { id: 'rim', title: 'РИМ', icon: '📢', type: 'rim', active: true },
+    { id: 'soon', title: 'Скоро: новый раздел', icon: '✨', type: 'basic', active: false }
+  ];
 
   const ITEM_GROUPS = ['ЗП', 'ЗЩ', 'ОПР', 'ЗН', 'ОСВ', 'Другое'];
 
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   let currentUser = null;
-  let currentSection = null; // null = Главный экран (Хаб)
+  let currentSection = null;
   let allItems = [];
-  let cardPhotoIndices = {};
-  let editingImages = [];
-  let deletedImagesQueue = [];
-  let lightboxImages = [];
-  let lightboxIndex = 0;
-  let deferredInstallPrompt = null;
+  let cardSlideIndex = {};
+  let expandedCards = {};
 
-  document.getElementById('appVersionLabel').textContent = APP_VERSION;
+  // Состояние фото в модалке редактирования
+  let modalExistingUrls = [];
+  let modalNewFiles = [];
+  let modalRemovedUrls = [];
 
-  // --- PWA INSTALL & SW ---
+  // Состояние лайтбокса
+  let lbImages = [];
+  let lbIndex = 0;
+  let touchStartX = 0;
+
+  document.getElementById('appFooter').textContent = `Промо+ • Версия ${APP_VERSION}`;
+
+  // Регистрация Service Worker
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
+  // Кнопка установки PWA
+  let deferredPrompt;
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
-    deferredInstallPrompt = e;
-    document.getElementById('installBtn').classList.remove('hidden');
+    deferredPrompt = e;
+    document.getElementById('installBtn').style.display = 'inline-flex';
   });
 
   document.getElementById('installBtn').addEventListener('click', async () => {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    document.getElementById('installBtn').classList.add('hidden');
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('installBtn').style.display = 'none';
   });
 
-  // --- NAVIGATION (HUB <-> SECTION) ---
-  function openHub() {
-    currentSection = null;
-    history.replaceState(null, '', window.location.pathname);
-    document.getElementById('hubView').classList.remove('hidden');
-    document.getElementById('sectionView').classList.add('hidden');
+  // Инициализация
+  async function init() {
+    renderHub();
+    const { data: { session } } = await db.auth.getSession();
+    currentUser = session?.user || null;
+    updateAuthUI();
+
+    db.auth.onAuthStateChange((_event, session) => {
+      currentUser = session?.user || null;
+      updateAuthUI();
+      if (currentSection) loadCards();
+    });
+
+    handleHashRoute();
+    window.addEventListener('hashchange', handleHashRoute);
   }
 
-  async function openSection(sectionKey) {
-    if (!SECTIONS[sectionKey]) return;
-    currentSection = sectionKey;
-    history.replaceState(null, '', '#' + sectionKey);
-    document.getElementById('sectionTitle').textContent = SECTIONS[sectionKey].title;
-    document.getElementById('hubView').classList.add('hidden');
-    document.getElementById('sectionView').classList.remove('hidden');
-    updateAdminUI();
-    await loadItems();
+  function renderHub() {
+    const container = document.getElementById('hubButtons');
+    container.innerHTML = SECTIONS.map(sec => {
+      if (!sec.active) {
+        return `<button class="hub-btn hub-placeholder" disabled>${sec.icon} ${sec.title}</button>`;
+      }
+      return `<button class="hub-btn" onclick="openSection('${sec.id}')">${sec.icon} ${sec.title}</button>`;
+    }).join('');
   }
 
-  document.getElementById('brandHomeBtn').addEventListener('click', openHub);
-  document.getElementById('backToHubBtn').addEventListener('click', openHub);
-
-  document.querySelectorAll('[data-open-section]').forEach((btn) => {
-    btn.addEventListener('click', () => openSection(btn.dataset.openSection));
-  });
-
-  document.getElementById('comingSoonBtn').addEventListener('click', () => {
-    alert('Этот раздел зарезервирован для новых категорий материалов и скоро появится!');
-  });
-
-  // --- AUTH ---
-  function updateAdminUI() {
-    const adminBtn = document.getElementById('adminToggleBtn');
-    const adminBar = document.getElementById('adminBar');
-    if (currentUser) {
-      adminBtn.classList.add('admin-active');
-      adminBtn.title = 'Администратор: ' + currentUser.email;
-      adminBar.classList.remove('hidden');
-      document.getElementById('loginForm').classList.add('hidden');
-      document.getElementById('loggedInBox').classList.remove('hidden');
-      document.getElementById('adminEmailDisplay').textContent = currentUser.email;
-      document.getElementById('authModalTitle').textContent = 'Профиль администратора';
+  function handleHashRoute() {
+    const hash = window.location.hash.replace('#', '');
+    const found = SECTIONS.find(s => s.id === hash && s.active);
+    if (found) {
+      openSection(found.id, false);
     } else {
-      adminBtn.classList.remove('admin-active');
-      adminBtn.title = 'Вход для администратора';
-      adminBar.classList.add('hidden');
-      document.getElementById('onlyDraftsCheckbox').checked = false;
-      document.getElementById('loginForm').classList.remove('hidden');
-      document.getElementById('loggedInBox').classList.add('hidden');
-      document.getElementById('authModalTitle').textContent = 'Вход администратора';
+      goHome(false);
     }
   }
 
-  document.getElementById('adminToggleBtn').addEventListener('click', () => {
-    document.getElementById('authModal').classList.add('open');
-  });
+  function goHome(updateHash = true) {
+    currentSection = null;
+    if (updateHash) history.replaceState(null, '', window.location.pathname);
+    document.getElementById('hubView').style.display = 'block';
+    document.getElementById('sectionView').style.display = 'none';
+  }
 
-  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  function openSection(sectionId, updateHash = true) {
+    const sec = SECTIONS.find(s => s.id === sectionId && s.active);
+    if (!sec) return;
+    currentSection = sec;
+    if (updateHash) window.location.hash = sec.id;
+
+    document.getElementById('hubView').style.display = 'none';
+    document.getElementById('sectionView').style.display = 'block';
+    document.getElementById('currentSectionTitle').textContent = `${sec.icon} ${sec.title}`;
+    document.getElementById('onlyDraftsCheckbox').checked = false;
+
+    updateAuthUI();
+    loadCards();
+  }
+
+  function updateAuthUI() {
+    const authBtn = document.getElementById('authBtn');
+    const addBtn = document.getElementById('addCardBtn');
+    const filterBar = document.getElementById('adminFilterBar');
+
+    if (currentUser) {
+      authBtn.classList.add('admin-active');
+      authBtn.title = `Администратор (${currentUser.email}) — нажмите для выхода`;
+      if (addBtn) addBtn.style.display = 'inline-flex';
+      if (filterBar) filterBar.style.display = 'flex';
+    } else {
+      authBtn.classList.remove('admin-active');
+      authBtn.title = 'Вход для администратора';
+      if (addBtn) addBtn.style.display = 'none';
+      if (filterBar) filterBar.style.display = 'none';
+    }
+  }
+
+  function handleAuthClick() {
+    if (currentUser) {
+      if (confirm('Выйти из режима администратора?')) {
+        db.auth.signOut();
+      }
+    } else {
+      document.getElementById('authModal').classList.add('open');
+    }
+  }
+
+  async function loginAdmin(e) {
     e.preventDefault();
-    const email = document.getElementById('loginEmail').value.trim();
-    const password = document.getElementById('loginPassword').value;
-    const { data, error } = await db.auth.signInWithPassword({ email, password });
+    const btn = document.getElementById('loginSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Вход...';
+    const email = document.getElementById('adminEmail').value.trim();
+    const password = document.getElementById('adminPassword').value;
+
+    const { error } = await db.auth.signInWithPassword({ email, password });
+    btn.disabled = false;
+    btn.textContent = 'Войти';
+
     if (error) {
       alert('Ошибка входа: ' + error.message);
-      return;
+    } else {
+      closeModal('authModal');
     }
-    currentUser = data.user;
-    updateAdminUI();
-    document.getElementById('authModal').classList.remove('open');
-    if (currentSection) await loadItems();
-  });
+  }
 
-  document.getElementById('logoutBtn').addEventListener('click', async () => {
-    await db.auth.signOut();
-    currentUser = null;
-    updateAdminUI();
-    document.getElementById('authModal').classList.remove('open');
-    if (currentSection) await loadItems();
-  });
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
 
-  // --- DATA LOADING & RENDERING ---
-  async function loadItems() {
+  async function loadCards() {
     if (!currentSection) return;
-    const container = document.getElementById('cardsContainer');
-    container.innerHTML = '<div class="empty-state">Загрузка данных...</div>';
+    const grid = document.getElementById('cardsGrid');
+    grid.innerHTML = '<div class="empty-state">Загрузка...</div>';
 
     let query = db
       .from('gift_sets')
       .select('*')
-      .eq('category', currentSection)
+      .eq('category', currentSection.id)
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false });
 
@@ -945,7 +1151,7 @@
 
     const { data, error } = await query;
     if (error) {
-      container.innerHTML = `<div class="empty-state">Ошибка загрузки: ${error.message}</div>`;
+      grid.innerHTML = `<div class="empty-state">Ошибка загрузки: ${error.message}</div>`;
       return;
     }
 
@@ -953,510 +1159,458 @@
     renderCards();
   }
 
-  function getItemPhotos(item) {
+  function getCardImages(item) {
     if (Array.isArray(item.images) && item.images.length > 0) return item.images;
     if (item.image_url) return [item.image_url];
     return [];
   }
 
-  function detectGroup(name) {
-    const upper = (name || '').trim().toUpperCase();
-    for (const g of ITEM_GROUPS) {
-      if (g !== 'Другое' && upper.startsWith(g)) return g;
+  function detectGroup(itemObj) {
+    if (itemObj.group && ITEM_GROUPS.includes(itemObj.group)) return itemObj.group;
+    const nameUpper = (itemObj.name || '').trim().toUpperCase();
+    for (const g of ['ЗП', 'ЗЩ', 'ОПР', 'ЗН', 'ОСВ']) {
+      if (nameUpper.startsWith(g + ' ') || nameUpper === g) return g;
     }
     return 'Другое';
   }
 
   function renderCards() {
-    const container = document.getElementById('cardsContainer');
-    const draftsCount = allItems.filter((i) => !i.is_published).length;
-    document.getElementById('draftCount').textContent = draftsCount;
+    const grid = document.getElementById('cardsGrid');
+    const empty = document.getElementById('emptyState');
+
+    const draftsCount = allItems.filter(i => !i.is_published).length;
+    document.getElementById('draftsCount').textContent = draftsCount;
 
     const onlyDrafts = currentUser && document.getElementById('onlyDraftsCheckbox').checked;
-    const visibleItems = onlyDrafts ? allItems.filter((i) => !i.is_published) : allItems;
+    const visibleItems = onlyDrafts ? allItems.filter(i => !i.is_published) : allItems;
 
     if (visibleItems.length === 0) {
-      container.innerHTML = '<div class="empty-state">В этом разделе пока нет карточек.</div>';
+      grid.innerHTML = '';
+      empty.style.display = 'block';
       return;
     }
 
-    const secConfig = SECTIONS[currentSection];
-    container.innerHTML = '';
+    empty.style.display = 'none';
+    grid.innerHTML = visibleItems.map(item => {
+      const imgs = getCardImages(item);
+      const slideIdx = Math.min(cardSlideIndex[item.id] || 0, Math.max(0, imgs.length - 1));
+      const qty = Number(item.quantity) || 0;
+      const isDraft = !item.is_published;
 
-    visibleItems.forEach((item) => {
-      const photos = getItemPhotos(item);
-      const activeIdx = cardPhotoIndices[item.id] || 0;
-      const safeIdx = activeIdx < photos.length ? activeIdx : 0;
-      const currentPhoto = photos[safeIdx] || '';
-
-      const card = document.createElement('div');
-      card.className = 'card' + (!item.is_published ? ' is-draft' : '');
-
-      // Image block
-      const imgWrap = document.createElement('div');
-      imgWrap.className = 'card-img-wrap';
-      if (currentPhoto) {
-        const img = document.createElement('img');
-        img.src = currentPhoto;
-        img.alt = item.name;
-        imgWrap.appendChild(img);
-        imgWrap.addEventListener('click', (e) => {
-          if (e.target.classList.contains('gallery-nav')) return;
-          openLightbox(photos, safeIdx, `${item.sku} — ${item.name}`);
-        });
-      } else {
-        imgWrap.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#9ca3af;font-size:14px;">Нет фото</div>';
+      let mediaHtml = `<div class="no-photo">Нет фото</div>`;
+      if (imgs.length > 0) {
+        mediaHtml = `
+          <img src="${imgs[slideIdx]}" alt="${escapeHtml(item.title)}" onclick="openLightbox('${item.id}', ${slideIdx})" />
+          ${imgs.length > 1 ? `
+            <button class="gallery-arrow prev" onclick="slideCard('${item.id}', -1)">‹</button>
+            <button class="gallery-arrow next" onclick="slideCard('${item.id}', 1)">›</button>
+            <div class="gallery-counter">${slideIdx + 1} / ${imgs.length}</div>
+          ` : ''}
+        `;
       }
 
-      imgWrap.innerHTML += `<span class="badge-sku">Арт: ${escapeHtml(item.sku)}</span>`;
-      imgWrap.innerHTML += `<span class="badge-qty ${item.quantity === 0 ? 'zero' : ''}">В наличии: ${item.quantity} шт.</span>`;
-      if (!item.is_published) {
-        imgWrap.innerHTML += `<span class="badge-draft">📝 Черновик</span>`;
-      }
-
-      if (photos.length > 1) {
-        const prevBtn = document.createElement('button');
-        prevBtn.className = 'gallery-nav gallery-prev';
-        prevBtn.innerHTML = '&#8249;';
-        prevBtn.onclick = (e) => {
-          e.stopPropagation();
-          cardPhotoIndices[item.id] = (safeIdx - 1 + photos.length) % photos.length;
-          renderCards();
-        };
-
-        const nextBtn = document.createElement('button');
-        nextBtn.className = 'gallery-nav gallery-next';
-        nextBtn.innerHTML = '&#8250;';
-        nextBtn.onclick = (e) => {
-          e.stopPropagation();
-          cardPhotoIndices[item.id] = (safeIdx + 1) % photos.length;
-          renderCards();
-        };
-
-        const counter = document.createElement('span');
-        counter.className = 'gallery-counter';
-        counter.textContent = `${safeIdx + 1} / ${photos.length}`;
-
-        imgWrap.appendChild(prevBtn);
-        imgWrap.appendChild(nextBtn);
-        imgWrap.appendChild(counter);
-      }
-      card.appendChild(imgWrap);
-
-      // Body
-      const body = document.createElement('div');
-      body.className = 'card-body';
-
-      const titleRow = document.createElement('div');
-      titleRow.className = 'card-title-row';
-      titleRow.innerHTML = `<div class="card-title">${escapeHtml(item.name)}</div>`;
-      if (secConfig.hasFormat && item.format) {
-        titleRow.innerHTML += `<span class="badge-format">${escapeHtml(item.format)}</span>`;
-      }
-      body.appendChild(titleRow);
-
-      // Composition (for sets)
-      if (secConfig.hasComposition && Array.isArray(item.items) && item.items.length > 0) {
-        const summaryMap = {};
-        item.items.forEach((entry) => {
-          const grp = entry.group || detectGroup(entry.name);
-          const cnt = Number(entry.qty) || 1;
-          summaryMap[grp] = (summaryMap[grp] || 0) + cnt;
+      let compHtml = '';
+      if (currentSection.type === 'sets' && Array.isArray(item.items) && item.items.length > 0) {
+        const groupTotals = {};
+        item.items.forEach(row => {
+          const g = detectGroup(row);
+          const q = Number(row.qty) || 1;
+          groupTotals[g] = (groupTotals[g] || 0) + q;
         });
 
-        const summaryDiv = document.createElement('div');
-        summaryDiv.className = 'comp-summary';
-        Object.entries(summaryMap).forEach(([grp, total]) => {
-          const pill = document.createElement('span');
-          pill.className = 'group-pill';
-          pill.textContent = `${grp}: ${total} шт.`;
-          summaryDiv.appendChild(pill);
-        });
-        body.appendChild(summaryDiv);
+        const chips = Object.entries(groupTotals)
+          .map(([g, total]) => `<span class="group-chip">${escapeHtml(g)}: ${total} шт.</span>`)
+          .join('');
 
-        const toggleBtn = document.createElement('button');
-        toggleBtn.className = 'toggle-comp-btn';
-        toggleBtn.textContent = '▼ Показать полный состав';
+        const isExpanded = !!expandedCards[item.id];
+        const details = isExpanded ? `
+          <ul class="comp-list">
+            ${item.items.map(row => `
+              <li>
+                <span>${escapeHtml(row.name || '')}</span>
+                <span class="comp-list-qty">${Number(row.qty) || 1} шт.</span>
+              </li>
+            `).join('')}
+          </ul>
+        ` : '';
 
-        const fullList = document.createElement('ul');
-        fullList.className = 'comp-full hidden';
-        item.items.forEach((entry) => {
-          const li = document.createElement('li');
-          const grpPrefix = entry.group ? `[${entry.group}] ` : '';
-          li.innerHTML = `<span>${escapeHtml(grpPrefix + entry.name)}</span><strong>${entry.qty} шт.</strong>`;
-          fullList.appendChild(li);
-        });
-
-        toggleBtn.onclick = () => {
-          const isHidden = fullList.classList.toggle('hidden');
-          toggleBtn.textContent = isHidden ? '▼ Показать полный состав' : '▲ Скрыть состав';
-        };
-
-        body.appendChild(toggleBtn);
-        body.appendChild(fullList);
+        compHtml = `
+          <div class="comp-summary">${chips}</div>
+          <button class="comp-toggle-btn" onclick="toggleComp('${item.id}')">
+            ${isExpanded ? '▲ Скрыть состав' : '▼ Показать полный состав'}
+          </button>
+          ${details}
+        `;
       }
 
-      // Admin footer
-      if (currentUser) {
-        const footer = document.createElement('div');
-        footer.className = 'card-admin-footer';
+      const formatHtml = (currentSection.type === 'rim' && item.format)
+        ? `<div class="format-badge">${escapeHtml(item.format)}</div>`
+        : '';
 
-        const qtyControls = document.createElement('div');
-        qtyControls.className = 'qty-controls';
-        const minusBtn = document.createElement('button');
-        minusBtn.className = 'qty-btn';
-        minusBtn.textContent = '−';
-        minusBtn.onclick = () => updateQuantity(item, Math.max(0, item.quantity - 1));
+      const adminFooter = currentUser ? `
+        <div class="card-admin-footer">
+          <div class="qty-controls">
+            <button class="qty-btn" onclick="changeQty('${item.id}', -1)">−</button>
+            <span class="qty-val">${qty}</span>
+            <button class="qty-btn" onclick="changeQty('${item.id}', 1)">+</button>
+          </div>
+          <div class="admin-card-actions">
+            <button class="card-action-btn btn-edit" title="Редактировать" onclick="openEditModal('${item.id}')">✏️</button>
+            <button class="card-action-btn btn-del" title="Удалить" onclick="deleteCard('${item.id}')">🗑️</button>
+          </div>
+        </div>
+      ` : '';
 
-        const plusBtn = document.createElement('button');
-        plusBtn.className = 'qty-btn';
-        plusBtn.textContent = '+';
-        plusBtn.onclick = () => updateQuantity(item, item.quantity + 1);
-
-        qtyControls.appendChild(minusBtn);
-        qtyControls.appendChild(plusBtn);
-
-        const editBtns = document.createElement('div');
-        editBtns.style.display = 'flex';
-        editBtns.style.gap = '6px';
-
-        const editBtn = document.createElement('button');
-        editBtn.className = 'btn btn-secondary';
-        editBtn.style.padding = '6px 10px';
-        editBtn.textContent = '✏️';
-        editBtn.title = 'Редактировать';
-        editBtn.onclick = () => openItemModal(item);
-
-        const delBtn = document.createElement('button');
-        delBtn.className = 'btn btn-danger';
-        delBtn.style.padding = '6px 10px';
-        delBtn.textContent = '🗑️';
-        delBtn.title = 'Удалить';
-        delBtn.onclick = () => deleteItem(item);
-
-        editBtns.appendChild(editBtn);
-        editBtns.appendChild(delBtn);
-
-        footer.appendChild(qtyControls);
-        footer.appendChild(editBtns);
-        body.appendChild(footer);
-      }
-
-      card.appendChild(body);
-      container.appendChild(card);
-    });
+      return `
+        <article class="card ${isDraft ? 'is-draft' : ''}">
+          <div class="card-media">
+            ${isDraft ? '<span class="draft-badge">📝 Черновик</span>' : ''}
+            ${mediaHtml}
+          </div>
+          <div class="card-body">
+            <div class="card-meta">
+              <span class="sku-badge">${item.sku ? 'Арт: ' + escapeHtml(item.sku) : 'Без артикула'}</span>
+              <span class="stock-badge ${qty === 0 ? 'zero' : ''}">${qty > 0 ? 'В наличии: ' + qty + ' шт.' : 'Нет в наличии'}</span>
+            </div>
+            <div class="card-title">${escapeHtml(item.title || '')}</div>
+            ${formatHtml}
+            ${compHtml}
+            ${adminFooter}
+          </div>
+        </article>
+      `;
+    }).join('');
   }
 
-  document.getElementById('onlyDraftsCheckbox').addEventListener('change', renderCards);
-
-  async function updateQuantity(item, newQty) {
-    const { error } = await db.from('gift_sets').update({ quantity: newQty }).eq('id', item.id);
-    if (error) {
-      alert('Ошибка обновления остатка: ' + error.message);
-      return;
-    }
-    item.quantity = newQty;
+  function slideCard(id, dir) {
+    const item = allItems.find(i => i.id === id);
+    if (!item) return;
+    const imgs = getCardImages(item);
+    if (imgs.length < 2) return;
+    const cur = cardSlideIndex[id] || 0;
+    cardSlideIndex[id] = (cur + dir + imgs.length) % imgs.length;
     renderCards();
   }
 
-  // --- STORAGE HELPERS ---
-  async function compressImage(file, maxSize = 1200, quality = 0.85) {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          let { width, height } = img;
-          if (width > maxSize || height > maxSize) {
-            if (width > height) {
-              height = Math.round((height * maxSize) / width);
-              width = maxSize;
-            } else {
-              width = Math.round((width * maxSize) / height);
-              height = maxSize;
-            }
+  function toggleComp(id) {
+    expandedCards[id] = !expandedCards[id];
+    renderCards();
+  }
+
+  async function changeQty(id, delta) {
+    const item = allItems.find(i => i.id === id);
+    if (!item) return;
+    const newQty = Math.max(0, (Number(item.quantity) || 0) + delta);
+    item.quantity = newQty;
+    renderCards();
+
+    const { error } = await db.from('gift_sets').update({ quantity: newQty }).eq('id', id);
+    if (error) {
+      alert('Не удалось обновить количество: ' + error.message);
+      loadCards();
+    }
+  }
+
+  // Модалка редактирования / создания
+  function openEditModal(id = null) {
+    const isSets = currentSection.type === 'sets';
+    const isRim = currentSection.type === 'rim';
+
+    document.getElementById('compositionFieldGroup').style.display = isSets ? 'block' : 'none';
+    document.getElementById('formatFieldGroup').style.display = isRim ? 'block' : 'none';
+    document.getElementById('fieldPhotos').value = '';
+
+    modalNewFiles = [];
+    modalRemovedUrls = [];
+
+    if (id) {
+      const item = allItems.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('editModalTitle').textContent = 'Редактировать позицию';
+      document.getElementById('editId').value = item.id;
+      document.getElementById('fieldSku').value = item.sku || '';
+      document.getElementById('fieldQty').value = item.quantity ?? 0;
+      document.getElementById('fieldTitle').value = item.title || '';
+      document.getElementById('fieldFormat').value = item.format || '';
+      document.getElementById('fieldSort').value = item.sort_order ?? 100;
+      document.getElementById('fieldPublished').checked = !!item.is_published;
+
+      modalExistingUrls = [...getCardImages(item)];
+
+      const compContainer = document.getElementById('compRowsContainer');
+      compContainer.innerHTML = '';
+      if (isSets) {
+        const rows = Array.isArray(item.items) && item.items.length > 0 ? item.items : [{ group: 'ЗП', name: '', qty: 1 }];
+        rows.forEach(r => addCompRow(detectGroup(r), r.name || '', r.qty || 1));
+      }
+    } else {
+      document.getElementById('editModalTitle').textContent = 'Новая позиция';
+      document.getElementById('editId').value = '';
+      document.getElementById('fieldSku').value = '';
+      document.getElementById('fieldQty').value = 0;
+      document.getElementById('fieldTitle').value = '';
+      document.getElementById('fieldFormat').value = '';
+      document.getElementById('fieldSort').value = 100;
+      document.getElementById('fieldPublished').checked = false;
+
+      modalExistingUrls = [];
+      const compContainer = document.getElementById('compRowsContainer');
+      compContainer.innerHTML = '';
+      if (isSets) addCompRow('ЗП', '', 1);
+    }
+
+    renderModalPhotoPreviews();
+    document.getElementById('editModal').classList.add('open');
+  }
+
+  function addCompRow(group = 'ЗП', name = '', qty = 1) {
+    const container = document.getElementById('compRowsContainer');
+    const div = document.createElement('div');
+    div.className = 'comp-edit-row';
+    const options = ITEM_GROUPS.map(g => `<option value="${g}" ${g === group ? 'selected' : ''}>${g}</option>`).join('');
+    div.innerHTML = `
+      <select class="comp-group">${options}</select>
+      <input type="text" class="comp-name" placeholder="Наименование" value="${escapeHtml(name)}" />
+      <input type="number" class="comp-qty" min="1" value="${qty}" />
+      <button type="button" class="remove-row-btn" onclick="this.parentElement.remove()">×</button>
+    `;
+    container.appendChild(div);
+  }
+
+  function handleNewPhotosSelect(e) {
+    const files = Array.from(e.target.files || []);
+    const totalCount = modalExistingUrls.length + modalNewFiles.length + files.length;
+    if (totalCount > 5) {
+      alert('Максимум 5 фотографий на одну карточку.');
+      const allowed = Math.max(0, 5 - modalExistingUrls.length - modalNewFiles.length);
+      modalNewFiles.push(...files.slice(0, allowed));
+    } else {
+      modalNewFiles.push(...files);
+    }
+    e.target.value = '';
+    renderModalPhotoPreviews();
+  }
+
+  function renderModalPhotoPreviews() {
+    const grid = document.getElementById('photoPreviewGrid');
+    const items = [
+      ...modalExistingUrls.map((url, idx) => ({ type: 'existing', idx, src: url })),
+      ...modalNewFiles.map((file, idx) => ({ type: 'new', idx, src: URL.createObjectURL(file) }))
+    ];
+
+    grid.innerHTML = items.map((item, globalIdx) => `
+      <div class="preview-item">
+        <img src="${item.src}" alt="Фото" />
+        <button type="button" class="preview-del" onclick="removeModalPhoto('${item.type}', ${item.idx})">×</button>
+        ${globalIdx === 0
+          ? '<div class="preview-cover-badge">Главное</div>'
+          : (item.type === 'existing'
+              ? `<button type="button" class="preview-cover-btn" onclick="makeExistingCover(${item.idx})">На 1-е место</button>`
+              : '')}
+      </div>
+    `).join('');
+  }
+
+  function removeModalPhoto(type, idx) {
+    if (type === 'existing') {
+      const [removed] = modalExistingUrls.splice(idx, 1);
+      if (removed) modalRemovedUrls.push(removed);
+    } else {
+      modalNewFiles.splice(idx, 1);
+    }
+    renderModalPhotoPreviews();
+  }
+
+  function makeExistingCover(idx) {
+    const [picked] = modalExistingUrls.splice(idx, 1);
+    modalExistingUrls.unshift(picked);
+    renderModalPhotoPreviews();
+  }
+
+  // Сжатие фото до 1200px JPEG
+  function compressImage(file, maxSize = 1200, quality = 0.85) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        let { width, height } = img;
+        if (width > maxSize || height > maxSize) {
+          if (width > height) {
+            height = Math.round((height * maxSize) / width);
+            width = maxSize;
+          } else {
+            width = Math.round((width * maxSize) / height);
+            height = maxSize;
           }
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-          canvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality);
-        };
-        img.src = e.target.result;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => (blob ? resolve(blob) : reject(new Error('Ошибка сжатия'))),
+          'image/jpeg',
+          quality
+        );
       };
-      reader.readAsDataURL(file);
+      img.onerror = () => reject(new Error('Не удалось прочитать изображение'));
+      img.src = url;
     });
   }
 
   async function deletePhotoFromStorage(publicUrl) {
     if (!publicUrl || !publicUrl.includes('/photos/')) return;
-    const filePath = publicUrl.split('/photos/')[1];
-    if (filePath) {
-      await db.storage.from('photos').remove([decodeURIComponent(filePath)]);
+    const path = publicUrl.split('/photos/')[1];
+    if (path) {
+      await db.storage.from('photos').remove([decodeURIComponent(path)]);
     }
   }
 
-  // --- ADD / EDIT MODAL ---
-  document.getElementById('addNewBtn').addEventListener('click', () => openItemModal(null));
-
-  function openItemModal(item) {
-    const secConfig = SECTIONS[currentSection];
-    document.getElementById('itemForm').reset();
-    document.getElementById('editItemId').value = item ? item.id : '';
-    document.getElementById('itemModalTitle').textContent = item ? 'Редактировать карточку' : 'Новая карточка';
-
-    document.getElementById('rimFormatGroup').classList.toggle('hidden', !secConfig.hasFormat);
-    document.getElementById('setCompositionGroup').classList.toggle('hidden', !secConfig.hasComposition);
-
-    document.getElementById('itemSku').value = item ? item.sku : '';
-    document.getElementById('itemQty').value = item ? item.quantity : 0;
-    document.getElementById('itemName').value = item ? item.name : '';
-    document.getElementById('itemFormat').value = item && item.format ? item.format : '';
-    document.getElementById('itemSortOrder').value = item && item.sort_order != null ? item.sort_order : 100;
-    document.getElementById('itemPublished').checked = item ? Boolean(item.is_published) : false;
-
-    editingImages = item ? [...getItemPhotos(item)] : [];
-    deletedImagesQueue = [];
-    renderExistingPhotosPreview();
-
-    const compContainer = document.getElementById('compRowsContainer');
-    compContainer.innerHTML = '';
-    if (secConfig.hasComposition) {
-      const rows = item && Array.isArray(item.items) && item.items.length > 0
-        ? item.items
-        : [{ group: 'ЗП', name: '', qty: 1 }];
-      rows.forEach((r) => addCompRow(r.group || detectGroup(r.name), r.name, r.qty));
-    }
-
-    document.getElementById('itemModal').classList.add('open');
-  }
-
-  function renderExistingPhotosPreview() {
-    const box = document.getElementById('existingPhotosPreview');
-    box.innerHTML = '';
-    editingImages.forEach((url, idx) => {
-      const div = document.createElement('div');
-      div.className = 'preview-item';
-      div.innerHTML = `<img src="${url}" alt="Фото" />`;
-
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'preview-del';
-      delBtn.textContent = '✕';
-      delBtn.onclick = () => {
-        deletedImagesQueue.push(url);
-        editingImages.splice(idx, 1);
-        renderExistingPhotosPreview();
-      };
-      div.appendChild(delBtn);
-
-      if (idx > 0) {
-        const mainBtn = document.createElement('button');
-        mainBtn.type = 'button';
-        mainBtn.className = 'preview-main';
-        mainBtn.textContent = 'На 1-е место';
-        mainBtn.onclick = () => {
-          const [moved] = editingImages.splice(idx, 1);
-          editingImages.unshift(moved);
-          renderExistingPhotosPreview();
-        };
-        div.appendChild(mainBtn);
-      }
-      box.appendChild(div);
-    });
-  }
-
-  function addCompRow(group = 'ЗП', name = '', qty = 1) {
-    const row = document.createElement('div');
-    row.className = 'comp-editor-row';
-
-    const select = document.createElement('select');
-    select.className = 'form-control';
-    select.style.padding = '7px 4px';
-    ITEM_GROUPS.forEach((g) => {
-      const opt = document.createElement('option');
-      opt.value = g;
-      opt.textContent = g;
-      if (g === group) opt.selected = true;
-      select.appendChild(opt);
-    });
-
-    const nameInput = document.createElement('input');
-    nameInput.type = 'text';
-    nameInput.className = 'form-control';
-    nameInput.placeholder = 'Наименование';
-    nameInput.value = name;
-
-    const qtyInput = document.createElement('input');
-    qtyInput.type = 'number';
-    qtyInput.className = 'form-control';
-    qtyInput.min = '1';
-    qtyInput.value = qty;
-
-    const removeBtn = document.createElement('button');
-    removeBtn.type = 'button';
-    removeBtn.className = 'btn btn-danger';
-    removeBtn.style.padding = '7px';
-    removeBtn.textContent = '✕';
-    removeBtn.onclick = () => row.remove();
-
-    row.appendChild(select);
-    row.appendChild(nameInput);
-    row.appendChild(qtyInput);
-    row.appendChild(removeBtn);
-    document.getElementById('compRowsContainer').appendChild(row);
-  }
-
-  document.getElementById('addCompRowBtn').addEventListener('click', () => addCompRow());
-
-  document.getElementById('itemForm').addEventListener('submit', async (e) => {
+  async function saveCard(e) {
     e.preventDefault();
-    const saveBtn = document.getElementById('saveItemBtn');
-    saveBtn.disabled = true;
-    saveBtn.textContent = 'Сохранение...';
+    const btn = document.getElementById('saveCardBtn');
+    btn.disabled = true;
+    btn.textContent = 'Сохранение...';
 
     try {
-      const id = document.getElementById('editItemId').value;
-      const files = Array.from(document.getElementById('itemPhotosInput').files || []);
-      const totalCount = editingImages.length + files.length;
+      const editId = document.getElementById('editId').value;
+      const uploadedUrls = [];
 
-      if (totalCount > 5) {
-        alert(`Максимум 5 фотографий на карточку. Сейчас выбрано: ${totalCount}.`);
-        saveBtn.disabled = false;
-        saveBtn.textContent = 'Сохранить';
-        return;
-      }
-
-      const finalImages = [...editingImages];
-      for (const file of files) {
-        const compressed = await compressImage(file);
-        const fileName = `${currentSection}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
-        const { error: upErr } = await db.storage.from('photos').upload(fileName, compressed, {
-          contentType: 'image/jpeg'
-        });
+      for (const file of modalNewFiles) {
+        const blob = await compressImage(file);
+        const fileName = `${currentSection.id}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
+        const { error: upErr } = await db.storage
+          .from('photos')
+          .upload(fileName, blob, { contentType: 'image/jpeg' });
         if (upErr) throw upErr;
-        const { data: pub } = db.storage.from('photos').getPublicUrl(fileName);
-        finalImages.push(pub.publicUrl);
+
+        const { data: pubData } = db.storage.from('photos').getPublicUrl(fileName);
+        uploadedUrls.push(pubData.publicUrl);
       }
 
-      let itemsData = [];
-      if (SECTIONS[currentSection].hasComposition) {
-        document.querySelectorAll('#compRowsContainer .comp-editor-row').forEach((row) => {
-          const [sel, nameInp, qtyInp] = row.querySelectorAll('select, input');
-          if (nameInp.value.trim()) {
-            itemsData.push({
-              group: sel.value,
-              name: nameInp.value.trim(),
-              qty: Number(qtyInp.value) || 1
-            });
-          }
+      const finalImages = [...modalExistingUrls, ...uploadedUrls].slice(0, 5);
+
+      let itemsList = [];
+      if (currentSection.type === 'sets') {
+        document.querySelectorAll('#compRowsContainer .comp-edit-row').forEach(row => {
+          const group = row.querySelector('.comp-group').value;
+          const name = row.querySelector('.comp-name').value.trim();
+          const qty = parseInt(row.querySelector('.comp-qty').value, 10) || 1;
+          if (name) itemsList.push({ group, name, qty });
         });
       }
 
       const payload = {
-        category: currentSection,
-        sku: document.getElementById('itemSku').value.trim(),
-        name: document.getElementById('itemName').value.trim(),
-        quantity: Number(document.getElementById('itemQty').value) || 0,
-        format: SECTIONS[currentSection].hasFormat ? document.getElementById('itemFormat').value.trim() : null,
-        items: itemsData,
+        category: currentSection.id,
+        sku: document.getElementById('fieldSku').value.trim() || null,
+        title: document.getElementById('fieldTitle').value.trim(),
+        quantity: parseInt(document.getElementById('fieldQty').value, 10) || 0,
+        sort_order: parseInt(document.getElementById('fieldSort').value, 10) || 100,
+        is_published: document.getElementById('fieldPublished').checked,
+        format: currentSection.type === 'rim' ? (document.getElementById('fieldFormat').value.trim() || null) : null,
+        items: itemsList,
         images: finalImages,
-        image_url: finalImages[0] || null,
-        sort_order: Number(document.getElementById('itemSortOrder').value) || 100,
-        is_published: document.getElementById('itemPublished').checked
+        image_url: finalImages[0] || null
       };
 
-      if (id) {
-        const { error } = await db.from('gift_sets').update(payload).eq('id', id);
+      if (editId) {
+        const { error } = await db.from('gift_sets').update(payload).eq('id', editId);
         if (error) throw error;
       } else {
         const { error } = await db.from('gift_sets').insert([payload]);
         if (error) throw error;
       }
 
-      for (const oldUrl of deletedImagesQueue) {
+      for (const oldUrl of modalRemovedUrls) {
         await deletePhotoFromStorage(oldUrl);
       }
 
-      document.getElementById('itemModal').classList.remove('open');
-      await loadItems();
+      closeModal('editModal');
+      await loadCards();
     } catch (err) {
       alert('Ошибка при сохранении: ' + err.message);
     } finally {
-      saveBtn.disabled = false;
-      saveBtn.textContent = 'Сохранить';
+      btn.disabled = false;
+      btn.textContent = 'Сохранить';
     }
-  });
-
-  async function deleteItem(item) {
-    if (!confirm(`Удалить карточку «${item.name}» и все её фотографии?`)) return;
-    const photos = getItemPhotos(item);
-    for (const url of photos) {
-      await deletePhotoFromStorage(url);
-    }
-    const { error } = await db.from('gift_sets').delete().eq('id', item.id);
-    if (error) {
-      alert('Ошибка удаления: ' + error.message);
-      return;
-    }
-    await loadItems();
   }
 
-  // --- LIGHTBOX ---
-  function openLightbox(images, index, caption) {
-    lightboxImages = images;
-    lightboxIndex = index;
-    document.getElementById('lightboxCaption').textContent = caption;
-    updateLightboxView();
+  async function deleteCard(id) {
+    const item = allItems.find(i => i.id === id);
+    if (!item) return;
+    if (!confirm(`Удалить позицию «${item.title}»?`)) return;
+
+    const imgs = getCardImages(item);
+    for (const url of imgs) {
+      await deletePhotoFromStorage(url);
+    }
+
+    const { error } = await db.from('gift_sets').delete().eq('id', id);
+    if (error) {
+      alert('Ошибка удаления: ' + error.message);
+    } else {
+      await loadCards();
+    }
+  }
+
+  // Лайтбокс
+  function openLightbox(itemId, startIdx = 0) {
+    const item = allItems.find(i => i.id === itemId);
+    if (!item) return;
+    lbImages = getCardImages(item);
+    if (lbImages.length === 0) return;
+    lbIndex = startIdx;
+    updateLightbox();
     document.getElementById('lightbox').classList.add('open');
   }
 
-  function updateLightboxView() {
-    document.getElementById('lightboxImg').src = lightboxImages[lightboxIndex];
-    const showNav = lightboxImages.length > 1;
-    document.getElementById('lightboxPrev').classList.toggle('hidden', !showNav);
-    document.getElementById('lightboxNext').classList.toggle('hidden', !showNav);
+  function updateLightbox() {
+    document.getElementById('lbImg').src = lbImages[lbIndex];
+    const multi = lbImages.length > 1;
+    document.getElementById('lbPrev').style.display = multi ? 'block' : 'none';
+    document.getElementById('lbNext').style.display = multi ? 'block' : 'none';
+    document.getElementById('lbCounter').textContent = multi ? `${lbIndex + 1} / ${lbImages.length}` : '';
   }
 
-  document.getElementById('lightboxClose').onclick = () => document.getElementById('lightbox').classList.remove('open');
-  document.getElementById('lightboxPrev').onclick = () => {
-    lightboxIndex = (lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length;
-    updateLightboxView();
-  };
-  document.getElementById('lightboxNext').onclick = () => {
-    lightboxIndex = (lightboxIndex + 1) % lightboxImages.length;
-    updateLightboxView();
-  };
+  function stepLightbox(dir) {
+    if (lbImages.length < 2) return;
+    lbIndex = (lbIndex + dir + lbImages.length) % lbImages.length;
+    updateLightbox();
+  }
 
-  // --- MODAL CLOSING ---
-  document.querySelectorAll('[data-close-modal]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.getElementById(btn.dataset.closeModal).classList.remove('open');
-    });
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+  }
+
+  const lbEl = document.getElementById('lightbox');
+  lbEl.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+  });
+  lbEl.addEventListener('touchend', (e) => {
+    if (e.changedTouches.length === 1) {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 45) stepLightbox(dx < 0 ? 1 : -1);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!lbEl.classList.contains('open')) return;
+    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'ArrowLeft') stepLightbox(-1);
+    if (e.key === 'ArrowRight') stepLightbox(1);
   });
 
   function escapeHtml(str) {
-    return String(str || '')
+    return String(str)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
   }
 
-  // --- INIT ---
-  (async function init() {
-    const { data } = await db.auth.getSession();
-    currentUser = data?.session?.user || null;
-    updateAdminUI();
-
-    const hash = window.location.hash.replace('#', '');
-    if (SECTIONS[hash]) {
-      await openSection(hash);
-    } else {
-      openHub();
-    }
-  })();
+  init();
 </script>
 </body>
 </html>
