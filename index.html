@@ -17,6 +17,7 @@
     v3.0.0 - Стартовый хаб разделов («Склад: Промо+Сопутка»), компактная шапка с иконками, прямые ссылки (#sets / #rim), Мета-теги Open Graph
     v3.0.1 - Исправлена колонка title при сохранении карточек и возвращено отображение количества между кнопками - / +
     v3.0.2 - Исправлено сравнение числовых ID карточек (разблокированы кнопки -/+, редактирование, удаление, слайдер фото и лайтбокс)
+    v3.0.3 - Увеличена высота окна предпросмотра фото в карточке до 280px и включен показ снимков целиком без обрезки (object-fit: contain)
   -->
   <meta name="theme-color" content="#1a4b84" />
   <meta name="description" content="Каталог подарочных наборов, рекламных и сопутствующих материалов" />
@@ -296,7 +297,8 @@
     .card-media {
       position: relative;
       width: 100%;
-      height: 220px;
+      height: 280px;
+      padding: 8px;
       background: #f1f5f9;
       display: flex;
       align-items: center;
@@ -307,7 +309,8 @@
     .card-media img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
+      border-radius: 8px;
       cursor: zoom-in;
     }
 
@@ -953,7 +956,7 @@
 </div>
 
 <script>
-  const APP_VERSION = 'v3.0.2';
+  const APP_VERSION = 'v3.0.3';
 
   // ВСТАВЬТЕ ВАШИ ДАННЫЕ SUPABASE НИЖЕ:
   const SUPABASE_URL = 'https://wpqbevoyunmsjnnpgous.supabase.co';
