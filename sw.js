@@ -1,12 +1,12 @@
-const CACHE_NAME = 'promo-plus-v3.1.1';
+const CACHE_NAME = 'promo-plus-v3.1.2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.png',
-  'https://jsdelivr.net',
-  'https://jsdelivr.net',
-  'https://jsdelivr.net'
+  'https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js',
+  'https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js',
+  'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'
 ];
 
 self.addEventListener('install', (event) => {
