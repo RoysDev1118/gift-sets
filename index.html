@@ -2058,8 +2058,8 @@
     }
 
     const docDef = currentLabelFormat === '58x60'
-      ? { pageSize: { width: 164.4, height: 170.1 }, pageMargins:, content }
-      : { pageSize: 'A5', pageMargins:, content };
+      ? { pageSize: { width: 164.4, height: 170.1 }, pageMargins: Array(4).fill(8), content }
+      : { pageSize: 'A5', pageMargins: Array(4).fill(22), content };
 
     const safeSku = skuClean || `id-${labelTargetItem.id}`;
     const fileName = `label_${currentLabelFormat}_${safeSku}.pdf`;
