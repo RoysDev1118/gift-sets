@@ -19,6 +19,7 @@
     v3.0.2 - Исправлено сравнение числовых ID карточек (разблокированы кнопки -/+, редактирование, удаление, слайдер фото и лайтбокс)
     v3.0.3 - Увеличена высота окна предпросмотра фото в карточке до 280px и включен показ снимков целиком без обрезки (object-fit: contain)
     v3.1.0 - Интерактивный лайтбокс (Pan & Zoom), прямые ссылки на карточки (#sets-<id>), генерация этикеток в PDF (58x60 мм и А5 для WMS)
+    v3.1.1 - Уплотнена вёрстка этикетки А5 от обрезания нижнего QR, заменён выбор формата РИМ на select со свободным вводом
   -->
   <meta name="theme-color" content="#1a4b84" />
   <meta name="description" content="Каталог подарочных наборов, рекламных и сопутствующих материалов" />
@@ -993,24 +994,25 @@
         <input type="text" id="fieldTitle" required placeholder="Введите название" />
       </div>
 
-      <div class="form-row">
         <div class="form-group" id="formatFieldGroup" style="display:none;">
           <label>Формат / Тип РИМ</label>
-          <input type="text" id="fieldFormat" list="rimFormatsList" placeholder="Выберите или впишите" />
-          <datalist id="rimFormatsList">
-            <option value="Листовка А4">
-            <option value="Листовка А5">
-            <option value="Листовка А6">
-            <option value="Буклет, 1 фальц">
-            <option value="Буклет, 3 фальца">
-            <option value="Еврофлаер, 2 фальца">
-            <option value="Медплакат А3">
-            <option value="Календарь">
-            <option value="Купон на скидку">
-            <option value="Воблер">
-            <option value="Шелфтокер">
-            <option value="Пакет фирменный">
-          </datalist>
+          <select id="fieldFormatSelect" onchange="handleFormatSelectChange()">
+            <option value="">— Не указан —</option>
+            <option value="Листовка А4">Листовка А4</option>
+            <option value="Листовка А5">Листовка А5</option>
+            <option value="Листовка А6">Листовка А6</option>
+            <option value="Буклет, 1 фальц">Буклет, 1 фальц</option>
+            <option value="Буклет, 3 фальца">Буклет, 3 фальца</option>
+            <option value="Еврофлаер, 2 фальца">Еврофлаер, 2 фальца</option>
+            <option value="Медплакат А3">Медплакат А3</option>
+            <option value="Календарь">Календарь</option>
+            <option value="Купон на скидку">Купон на скидку</option>
+            <option value="Воблер">Воблер</option>
+            <option value="Шелфтокер">Шелфтокер</option>
+            <option value="Пакет фирменный">Пакет фирменный</option>
+            <option value="__custom__">✏️ Свой вариант...</option>
+          </select>
+          <input type="text" id="fieldFormatCustom" placeholder="Введите свой формат..." style="display:none; margin-top:6px;" />
         </div>
         <div class="form-group">
           <label>Порядок показа (меньше = выше)</label>
@@ -1100,7 +1102,7 @@
 </div>
 
 <script>
-  const APP_VERSION = 'v3.1.0';
+  const APP_VERSION = 'v3.1.1';
 
   // ВСТАВЬТЕ ВАШИ ДАННЫЕ SUPABASE НИЖЕ:
   const SUPABASE_URL = 'https://wpqbevoyunmsjnnpgous.supabase.co';
@@ -1489,6 +1491,48 @@
     }
   }
 
+  function setFormatFieldValue(val) {
+    const sel = document.getElementById('fieldFormatSelect');
+    const customInput = document.getElementById('fieldFormatCustom');
+    const clean = (val || '').trim();
+
+    if (!clean) {
+      sel.value = '';
+      customInput.value = '';
+      customInput.style.display = 'none';
+      return;
+    }
+
+    const exists = Array.from(sel.options).some(opt => opt.value === clean && opt.value !== '__custom__');
+    if (exists) {
+      sel.value = clean;
+      customInput.value = '';
+      customInput.style.display = 'none';
+    } else {
+      sel.value = '__custom__';
+      customInput.value = clean;
+      customInput.style.display = 'block';
+    }
+  }
+
+  function handleFormatSelectChange() {
+    const sel = document.getElementById('fieldFormatSelect');
+    const customInput = document.getElementById('fieldFormatCustom');
+    if (sel.value === '__custom__') {
+      customInput.style.display = 'block';
+      customInput.focus();
+    } else {
+      customInput.style.display = 'none';
+      customInput.value = '';
+    }
+  }
+
+  function getFormatFieldValue() {
+    const sel = document.getElementById('fieldFormatSelect');
+    const customInput = document.getElementById('fieldFormatCustom');
+    return sel.value === '__custom__' ? (customInput.value.trim() || null) : (sel.value.trim() || null);
+  }
+
   function openEditModal(id = null) {
     const isSets = currentSection.type === 'sets';
     const isRim = currentSection.type === 'rim';
@@ -1508,7 +1552,7 @@
       document.getElementById('fieldSku').value = item.sku || '';
       document.getElementById('fieldQty').value = item.quantity ?? 0;
       document.getElementById('fieldTitle').value = item.title || '';
-      document.getElementById('fieldFormat').value = item.format || '';
+      setFormatFieldValue(item.format || '');
       document.getElementById('fieldSort').value = item.sort_order ?? 100;
       document.getElementById('fieldPublished').checked = !!item.is_published;
 
@@ -1526,7 +1570,7 @@
       document.getElementById('fieldSku').value = '';
       document.getElementById('fieldQty').value = 0;
       document.getElementById('fieldTitle').value = '';
-      document.getElementById('fieldFormat').value = '';
+      setFormatFieldValue('');
       document.getElementById('fieldSort').value = 100;
       document.getElementById('fieldPublished').checked = false;
 
@@ -1685,7 +1729,7 @@
         quantity: parseInt(document.getElementById('fieldQty').value, 10) || 0,
         sort_order: parseInt(document.getElementById('fieldSort').value, 10) || 100,
         is_published: document.getElementById('fieldPublished').checked,
-        format: currentSection.type === 'rim' ? (document.getElementById('fieldFormat').value.trim() || null) : null,
+        format: currentSection.type === 'rim' ? getFormatFieldValue() : null,
         items: itemsList,
         images: finalImages,
         image_url: finalImages[0] || null
@@ -1978,69 +2022,90 @@
   }
 
   function buildA5Page(item, boxQty, dateStr, cardQr, wmsQr, showBoxTotal) {
+    const itemsArr = Array.isArray(item.items) ? item.items : [];
+    const isDense = itemsArr.length >= 7;
+    const titleStr = String(item.title || '').trim();
+    const titleFontSize = titleStr.length > 55 ? 12.5 : (isDense ? 13.5 : 14.5);
+
     const skuText = item.sku ? `Артикул: ${item.sku}` : 'Без артикула';
     const headerCols = [
       {
         width: '*',
         stack: [
-          { text: skuText, fontSize: 14, bold: true, color: '#1a4b84', margin: [0, 0, 0, 4] },
-          { text: String(item.title || ''), fontSize: 16, bold: true, lineHeight: 1.15 }
+          { text: skuText, fontSize: 12.5, bold: true, color: '#1a4b84', margin: [0, 0, 0, 2] },
+          { text: titleStr, fontSize: titleFontSize, bold: true, lineHeight: 1.12 }
         ]
       }
     ];
     if (wmsQr) {
+      const wmsSize = isDense ? 54 : 60;
       headerCols.push({
-        width: 76,
+        width: wmsSize + 8,
         stack: [
-          { image: wmsQr, width: 68, height: 68, alignment: 'right' },
-          { text: `#${item.sku}`, fontSize: 8, bold: true, alignment: 'center', margin: [8, 2, 0, 0] }
+          { image: wmsQr, width: wmsSize, height: wmsSize, alignment: 'right' },
+          { text: `#${item.sku}`, fontSize: 7.5, bold: true, alignment: 'center', margin: [8, 1, 0, 0] }
         ]
       });
     }
 
     const bodyStack = [
-      { columns: headerCols, margin: [0, 0, 0, 10] },
-      { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 375, y2: 0, lineWidth: 1 }], margin: [0, 0, 0, 10] }
+      { columns: headerCols, margin: [0, 0, 0, 6] },
+      { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 391, y2: 0, lineWidth: 1 }], margin: [0, 0, 0, 6] }
     ];
 
-    if (Array.isArray(item.items) && item.items.length > 0) {
+    if (itemsArr.length > 0) {
+      const tblFont = isDense ? 8 : 9;
+      const padV = isDense ? 1.8 : 3;
       const headers = ['Группа', 'Наименование позиции', 'На 1 шт.'];
-      const widths = [72, '*', 48];
-      if (showBoxTotal) { headers.push('На короб'); widths.push(52); }
+      const widths = [64, '*', 46];
+      if (showBoxTotal) { headers.push('На короб'); widths.push(50); }
 
       const rows = [
-        headers.map(h => ({ text: h, bold: true, fontSize: 9, fillColor: '#f1f5f9' })),
-        ...item.items.map(r => {
+        headers.map(h => ({ text: h, bold: true, fontSize: tblFont, fillColor: '#f1f5f9' })),
+        ...itemsArr.map(r => {
           const perOne = Number(r.qty) || 1;
           const rowCells = [
-            { text: detectGroup(r), fontSize: 8.5, color: '#475569' },
-            { text: String(r.name || ''), fontSize: 9 },
-            { text: `${perOne} шт.`, fontSize: 9, alignment: 'right' }
+            { text: detectGroup(r), fontSize: tblFont - 0.5, color: '#475569' },
+            { text: String(r.name || ''), fontSize: tblFont },
+            { text: `${perOne} шт.`, fontSize: tblFont, alignment: 'right' }
           ];
-          if (showBoxTotal) rowCells.push({ text: `${perOne * boxQty} шт.`, fontSize: 9, bold: true, alignment: 'right' });
+          if (showBoxTotal) rowCells.push({ text: `${perOne * boxQty} шт.`, fontSize: tblFont, bold: true, alignment: 'right' });
           return rowCells;
         })
       ];
-      bodyStack.push({ text: 'Состав набора:', fontSize: 11, bold: true, margin: [0, 0, 0, 5] });
-      bodyStack.push({ table: { headerRows: 1, widths, body: rows }, layout: 'lightHorizontalLines', margin: [0, 0, 0, 14] });
+      bodyStack.push({ text: 'Состав набора:', fontSize: 10, bold: true, margin: [0, 0, 0, 3] });
+      bodyStack.push({
+        table: { headerRows: 1, widths, body: rows },
+        layout: {
+          hLineWidth: (i) => (i === 0 || i === 1) ? 0.8 : 0.4,
+          vLineWidth: () => 0,
+          hLineColor: () => '#cbd5e1',
+          paddingTop: () => padV,
+          paddingBottom: () => padV,
+          paddingLeft: () => 3,
+          paddingRight: () => 3
+        },
+        margin: [0, 0, 0, 8]
+      });
     } else if (item.format) {
-      bodyStack.push({ text: `Формат / Тип: ${item.format}`, fontSize: 11, margin: [0, 0, 0, 14] });
+      bodyStack.push({ text: `Формат / Тип: ${item.format}`, fontSize: 10.5, margin: [0, 0, 0, 8] });
     }
 
+    const bottomQrSize = isDense ? 54 : 62;
     bodyStack.push({
       columns: [
         {
           width: '*',
           stack: [
-            { text: `В коробе: ${boxQty} шт.`, fontSize: 16, bold: true, margin: [0, 10, 0, 4] },
-            dateStr ? { text: `Дата упаковки: ${dateStr}`, fontSize: 10, color: '#475569' } : { text: '' }
+            { text: `В коробе: ${boxQty} шт.`, fontSize: 14.5, bold: true, margin: [0, 4, 0, 2] },
+            dateStr ? { text: `Дата упаковки: ${dateStr}`, fontSize: 9.5, color: '#475569' } : { text: '' }
           ]
         },
         {
-          width: 95,
+          width: 90,
           stack: [
-            { image: cardQr, width: 76, height: 76, alignment: 'right' },
-            { text: 'Состав и фото онлайн', fontSize: 7.5, color: '#475569', alignment: 'right', margin: [0, 2, 0, 0] }
+            { image: cardQr, width: bottomQrSize, height: bottomQrSize, alignment: 'right' },
+            { text: 'Состав и фото онлайн', fontSize: 7, color: '#475569', alignment: 'right', margin: [0, 2, 0, 0] }
           ]
         }
       ]
@@ -2076,7 +2141,7 @@
 
     const docDef = currentLabelFormat === '58x60'
       ? { pageSize: { width: 164.4, height: 170.1 }, pageMargins: Array(4).fill(8), content }
-      : { pageSize: 'A5', pageMargins: Array(4).fill(22), content };
+      : { pageSize: 'A5', pageMargins: Array(4).fill(14), content };
 
     const safeSku = skuClean || `id-${labelTargetItem.id}`;
     const fileName = `label_${currentLabelFormat}_${safeSku}.pdf`;
