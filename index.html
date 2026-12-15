@@ -18,6 +18,7 @@
     v3.0.1 - Исправлена колонка title при сохранении карточек и возвращено отображение количества между кнопками - / +
     v3.0.2 - Исправлено сравнение числовых ID карточек (разблокированы кнопки -/+, редактирование, удаление, слайдер фото и лайтбокс)
     v3.0.3 - Увеличена высота окна предпросмотра фото в карточке до 280px и включен показ снимков целиком без обрезки (object-fit: contain)
+    v3.1.0 - Интерактивный лайтбокс (Pan & Zoom), прямые ссылки на карточки (#sets-<id>), генерация этикеток в PDF (58x60 мм и А5 для WMS)
   -->
   <meta name="theme-color" content="#1a4b84" />
   <meta name="description" content="Каталог подарочных наборов, рекламных и сопутствующих материалов" />
@@ -28,6 +29,9 @@
   <link rel="icon" type="image/png" href="icon.png" />
   <link rel="apple-touch-icon" href="icon.png" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <style>
     :root {
       --primary: #1a4b84;
@@ -806,6 +810,95 @@
       color: var(--muted);
       font-size: 15px;
     }
+    /* Подсветка карточки при переходе по прямой ссылке */
+    @keyframes cardHighlight {
+      0% { box-shadow: 0 0 0 4px #f59e0b, 0 8px 24px rgba(245, 158, 11, 0.35); }
+      70% { box-shadow: 0 0 0 4px #f59e0b, 0 8px 24px rgba(245, 158, 11, 0.35); }
+      100% { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); }
+    }
+    .card.highlight-target {
+      animation: cardHighlight 2.6s ease-out forwards;
+      border-color: #f59e0b;
+    }
+
+    /* Pan & Zoom в лайтбоксе */
+    .lightbox-img-wrap {
+      touch-action: none;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+    .lightbox-img {
+      transform-origin: center center;
+      will-change: transform;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+    }
+    .lightbox-img.is-dragging {
+      cursor: grabbing;
+    }
+
+    /* Модальное окно печати этикеток */
+    .label-format-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .label-format-btn {
+      padding: 10px 8px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+    .label-format-btn.active {
+      border-color: var(--primary);
+      background: rgba(26, 75, 132, 0.08);
+      color: var(--primary);
+    }
+    .label-format-btn small {
+      display: block;
+      font-weight: 400;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .label-row-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .label-checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0 14px;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .label-checkbox-row input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+    }
+    .btn-label-print {
+      background: #0f766e;
+      color: #fff;
+    }
+    .btn-label-print:hover {
+      background: #0d655e;
+    }
   </style>
 </head>
 <body>
@@ -947,12 +1040,63 @@
   </div>
 </div>
 
-<div id="lightbox" class="lightbox" onclick="if(event.target===this) closeLightbox()">
+<div id="lightbox" class="lightbox" onclick="if(event.target===this || event.target.id==='lightboxWrap') closeLightbox()">
   <button class="lb-close" onclick="closeLightbox()">&times;</button>
   <button class="lb-nav lb-prev" id="lbPrev" onclick="stepLightbox(-1)">‹</button>
-  <img id="lbImg" src="" alt="Просмотр" />
+  <div class="lightbox-img-wrap" id="lightboxWrap">
+    <img id="lbImg" class="lightbox-img" src="" alt="Просмотр" />
+  </div>
   <button class="lb-nav lb-next" id="lbNext" onclick="stepLightbox(1)">›</button>
   <div class="lb-counter" id="lbCounter"></div>
+</div>
+
+<div id="labelModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('labelModal')">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-header">
+      <div class="modal-title">🏷️ Печать этикетки / маркировки</div>
+      <button class="close-btn" onclick="closeModal('labelModal')">&times;</button>
+    </div>
+
+    <div id="labelItemTitle" style="font-weight:700; font-size:15px; margin-bottom:4px;"></div>
+    <div id="labelItemSku" style="font-size:13px; color:var(--text-muted); margin-bottom:14px;"></div>
+
+    <div class="label-format-switch">
+      <button type="button" class="label-format-btn active" id="fmtBtn58" onclick="setLabelFormat('58x60')">
+        Термопринтер
+        <small>58 × 60 мм (QR-ссылка)</small>
+      </button>
+      <button type="button" class="label-format-btn" id="fmtBtnA5" onclick="setLabelFormat('A5')">
+        Лист маркировки
+        <small>А5 (состав + QR WMS)</small>
+      </button>
+    </div>
+
+    <div class="label-row-2col">
+      <div class="form-group">
+        <label for="labelBoxQty">В коробе (шт.)</label>
+        <input type="number" id="labelBoxQty" min="1" value="1" />
+      </div>
+      <div class="form-group">
+        <label for="labelCopies">Количество копий</label>
+        <input type="number" id="labelCopies" min="1" max="200" value="1" />
+      </div>
+    </div>
+
+    <label class="label-checkbox-row">
+      <input type="checkbox" id="labelShowDate" checked />
+      <span>Печатать текущую дату на этикетке</span>
+    </label>
+
+    <label class="label-checkbox-row" id="labelTotalCompositionRow" style="display:none; margin-top:-6px;">
+      <input type="checkbox" id="labelShowBoxTotal" checked />
+      <span>Столбец «Итого на короб» в таблице А5</span>
+    </label>
+
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button type="button" class="submit-btn" style="background:#475569; margin-top:0;" onclick="generateLabelPdf('download')">Скачать PDF</button>
+      <button type="button" class="submit-btn btn-label-print" style="margin-top:0;" onclick="generateLabelPdf('share')">Печать / Поделиться</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -1037,8 +1181,46 @@
     }).join('');
   }
 
+  let pendingHighlightCardId = null;
+
+  function focusTargetCard(cardId) {
+    const idStr = String(cardId);
+    const targetItem = allItems.find(i => String(i.id) === idStr);
+    if (!targetItem) return;
+
+    if (currentSection?.type === 'sets' && Array.isArray(targetItem.items) && targetItem.items.length > 0) {
+      expandedCards[idStr] = true;
+      renderCards();
+    }
+
+    requestAnimationFrame(() => {
+      const cardEl = document.getElementById(`card-${idStr}`);
+      if (!cardEl) return;
+      cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      cardEl.classList.remove('highlight-target');
+      void cardEl.offsetWidth;
+      cardEl.classList.add('highlight-target');
+    });
+  }
+
   function handleHashRoute() {
-    const hash = window.location.hash.replace('#', '');
+    const hash = decodeURIComponent(window.location.hash.replace('#', '').trim());
+    const cardMatch = hash.match(/^([a-z0-9_-]+)-(\d+)$/i);
+    if (cardMatch) {
+      const [, secId, cardId] = cardMatch;
+      const foundSec = SECTIONS.find(s => s.id === secId && s.active);
+      if (foundSec) {
+        pendingHighlightCardId = cardId;
+        if (currentSection && currentSection.id === foundSec.id && allItems.length > 0) {
+          pendingHighlightCardId = null;
+          focusTargetCard(cardId);
+        } else {
+          openSection(foundSec.id, false);
+        }
+        return;
+      }
+    }
+
     const found = SECTIONS.find(s => s.id === hash && s.active);
     if (found) {
       openSection(found.id, false);
@@ -1144,8 +1326,13 @@
 
     allItems = data || [];
     renderCards();
-  }
 
+    if (pendingHighlightCardId) {
+      const targetId = pendingHighlightCardId;
+      pendingHighlightCardId = null;
+      focusTargetCard(targetId);
+    }
+  }
   function getCardImages(item) {
     if (Array.isArray(item.images) && item.images.length > 0) return item.images;
     if (item.image_url) return [item.image_url];
@@ -1243,6 +1430,7 @@
             <button type="button" class="qty-btn" onclick="changeQty('${idStr}', 1)">+</button>
           </div>
           <div class="admin-card-actions">
+            <button type="button" class="card-action-btn" title="Печать этикетки / маркировки" onclick="openLabelModal('${idStr}')">🏷️</button>
             <button type="button" class="card-action-btn btn-edit" title="Редактировать" onclick="openEditModal('${idStr}')">✏️</button>
             <button type="button" class="card-action-btn btn-del" title="Удалить" onclick="deleteCard('${idStr}')">🗑️</button>
           </div>
@@ -1250,7 +1438,7 @@
       ` : '';
 
       return `
-        <article class="card ${isDraft ? 'is-draft' : ''}">
+        <article id="card-${idStr}" class="card ${isDraft ? 'is-draft' : ''}">
           <div class="card-media">
             ${isDraft ? '<span class="draft-badge">📝 Черновик</span>' : ''}
             ${mediaHtml}
@@ -1543,6 +1731,32 @@
     }
   }
 
+  let lbScale = 1, lbX = 0, lbY = 0;
+  let lbPinchDist = 0, lbPinchScale = 1;
+  let lbDragStartX = 0, lbDragStartY = 0, lbOriginX = 0, lbOriginY = 0;
+  let lbIsDragging = false, lbLastTapTime = 0, lbTouchMoved = false;
+
+  function applyLbTransform(smooth = false) {
+    const img = document.getElementById('lbImg');
+    img.style.transition = smooth ? 'transform 0.2s ease-out' : 'none';
+    img.style.transform = `translate3d(${lbX}px, ${lbY}px, 0) scale(${lbScale})`;
+  }
+
+  function clampLbPosition() {
+    const img = document.getElementById('lbImg');
+    const wrap = document.getElementById('lightboxWrap');
+    if (!img || !wrap || lbScale <= 1) { lbX = 0; lbY = 0; return; }
+    const maxX = Math.max(0, (img.offsetWidth * lbScale - wrap.clientWidth) / 2);
+    const maxY = Math.max(0, (img.offsetHeight * lbScale - wrap.clientHeight) / 2);
+    lbX = Math.min(maxX, Math.max(-maxX, lbX));
+    lbY = Math.min(maxY, Math.max(-maxY, lbY));
+  }
+
+  function resetLbZoom(smooth = false) {
+    lbScale = 1; lbX = 0; lbY = 0;
+    applyLbTransform(smooth);
+  }
+
   function openLightbox(itemId, startIdx = 0) {
     const item = findItemById(itemId);
     if (!item) return;
@@ -1554,6 +1768,7 @@
   }
 
   function updateLightbox() {
+    resetLbZoom(false);
     document.getElementById('lbImg').src = lbImages[lbIndex];
     const multi = lbImages.length > 1;
     document.getElementById('lbPrev').style.display = multi ? 'block' : 'none';
@@ -1569,17 +1784,100 @@
 
   function closeLightbox() {
     document.getElementById('lightbox').classList.remove('open');
+    resetLbZoom(false);
   }
 
   const lbEl = document.getElementById('lightbox');
-  lbEl.addEventListener('touchstart', (e) => {
-    if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
-  });
-  lbEl.addEventListener('touchend', (e) => {
-    if (e.changedTouches.length === 1) {
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      if (Math.abs(dx) > 45) stepLightbox(dx < 0 ? 1 : -1);
+  const lbWrap = document.getElementById('lightboxWrap');
+  const lbImgEl = document.getElementById('lbImg');
+
+  lbWrap.addEventListener('touchstart', (e) => {
+    lbTouchMoved = false;
+    if (e.touches.length === 2) {
+      lbPinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      lbPinchScale = lbScale;
+    } else if (e.touches.length === 1) {
+      touchStartX = e.touches[0].clientX;
+      lbDragStartX = e.touches[0].clientX;
+      lbDragStartY = e.touches[0].clientY;
+      lbOriginX = lbX; lbOriginY = lbY;
     }
+  }, { passive: true });
+
+  lbWrap.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      lbTouchMoved = true;
+      const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      lbScale = Math.min(4, Math.max(1, lbPinchScale * (dist / lbPinchDist)));
+      clampLbPosition();
+      applyLbTransform(false);
+    } else if (e.touches.length === 1 && lbScale > 1) {
+      e.preventDefault();
+      lbTouchMoved = true;
+      lbX = lbOriginX + (e.touches[0].clientX - lbDragStartX);
+      lbY = lbOriginY + (e.touches[0].clientY - lbDragStartY);
+      clampLbPosition();
+      applyLbTransform(false);
+    }
+  }, { passive: false });
+
+  lbWrap.addEventListener('touchend', (e) => {
+    if (e.touches.length === 0) {
+      if (lbScale <= 1.02) resetLbZoom(true);
+      const now = Date.now();
+      if (!lbTouchMoved && e.changedTouches.length === 1) {
+        if (now - lbLastTapTime < 280) {
+          lbScale = lbScale > 1 ? 1 : 2.5;
+          clampLbPosition();
+          applyLbTransform(true);
+          lbLastTapTime = 0;
+          return;
+        }
+        lbLastTapTime = now;
+      }
+      if (lbScale === 1 && e.changedTouches.length === 1) {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 45) stepLightbox(dx < 0 ? 1 : -1);
+      }
+    }
+  });
+
+  lbWrap.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    lbScale = Math.min(4, Math.max(1, lbScale + (e.deltaY < 0 ? 0.35 : -0.35)));
+    clampLbPosition();
+    applyLbTransform(true);
+  }, { passive: false });
+
+  lbImgEl.addEventListener('dblclick', (e) => {
+    e.stopPropagation();
+    lbScale = lbScale > 1 ? 1 : 2.5;
+    clampLbPosition();
+    applyLbTransform(true);
+  });
+
+  lbImgEl.addEventListener('mousedown', (e) => {
+    if (lbScale <= 1) return;
+    e.preventDefault();
+    lbIsDragging = true;
+    lbImgEl.classList.add('is-dragging');
+    lbDragStartX = e.clientX; lbDragStartY = e.clientY;
+    lbOriginX = lbX; lbOriginY = lbY;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!lbIsDragging) return;
+    lbX = lbOriginX + (e.clientX - lbDragStartX);
+    lbY = lbOriginY + (e.clientY - lbDragStartY);
+    clampLbPosition();
+    applyLbTransform(false);
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (!lbIsDragging) return;
+    lbIsDragging = false;
+    lbImgEl.classList.remove('is-dragging');
   });
 
   document.addEventListener('keydown', (e) => {
@@ -1595,6 +1893,189 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  let labelTargetItem = null;
+  let currentLabelFormat = '58x60';
+
+  function openLabelModal(itemId) {
+    const item = findItemById(itemId);
+    if (!item) return;
+    labelTargetItem = item;
+    document.getElementById('labelItemTitle').textContent = item.title || 'Без названия';
+    document.getElementById('labelItemSku').textContent = item.sku ? `Артикул: ${item.sku}` : 'Без артикула';
+    document.getElementById('labelBoxQty').value = Math.max(1, Number(item.quantity) || 1);
+    document.getElementById('labelCopies').value = 1;
+    setLabelFormat('58x60');
+    document.getElementById('labelModal').classList.add('open');
+  }
+
+  function setLabelFormat(fmt) {
+    currentLabelFormat = fmt;
+    document.getElementById('fmtBtn58').classList.toggle('active', fmt === '58x60');
+    document.getElementById('fmtBtnA5').classList.toggle('active', fmt === 'A5');
+    const hasItems = Array.isArray(labelTargetItem?.items) && labelTargetItem.items.length > 0;
+    document.getElementById('labelTotalCompositionRow').style.display = (fmt === 'A5' && hasItems) ? 'flex' : 'none';
+  }
+
+  function makeQrDataUrl(text) {
+    const qr = qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    return qr.createDataURL(6, 0);
+  }
+
+  function getCardDirectUrl(item) {
+    const baseUrl = window.location.href.split('#')[0];
+    const cat = item.category || currentSection?.id || 'sets';
+    return `${baseUrl}#${cat}-${item.id}`;
+  }
+
+  function build58x60Page(item, boxQty, dateStr, cardQr) {
+    const title = String(item.title || '').trim();
+    const titleFontSize = title.length > 65 ? 8.5 : title.length > 42 ? 10 : 11.5;
+    const skuText = item.sku ? `АРТ: ${item.sku}` : 'БЕЗ АРТИКУЛА';
+    return [
+      {
+        columns: [
+          { text: skuText, fontSize: 10, bold: true, width: '*' },
+          { text: dateStr, fontSize: 8, color: '#444444', alignment: 'right', width: 'auto' }
+        ],
+        margin: [0, 0, 0, 4]
+      },
+      { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 148, y2: 0, lineWidth: 0.8 }] },
+      { text: title, fontSize: titleFontSize, bold: true, lineHeight: 1.12, margin: [0, 6, 0, 6] },
+      {
+        columns: [
+          {
+            width: '*',
+            stack: [
+              { text: 'В КОРОБЕ:', fontSize: 8, color: '#333333', margin: [0, 8, 0, 1] },
+              { text: `${boxQty} шт.`, fontSize: 15, bold: true }
+            ]
+          },
+          { image: cardQr, width: 58, height: 58, alignment: 'right' }
+        ]
+      }
+    ];
+  }
+
+  function buildA5Page(item, boxQty, dateStr, cardQr, wmsQr, showBoxTotal) {
+    const skuText = item.sku ? `Артикул: ${item.sku}` : 'Без артикула';
+    const headerCols = [
+      {
+        width: '*',
+        stack: [
+          { text: skuText, fontSize: 14, bold: true, color: '#1a4b84', margin: [0, 0, 0, 4] },
+          { text: String(item.title || ''), fontSize: 16, bold: true, lineHeight: 1.15 }
+        ]
+      }
+    ];
+    if (wmsQr) {
+      headerCols.push({
+        width: 76,
+        stack: [
+          { image: wmsQr, width: 68, height: 68, alignment: 'right' },
+          { text: `#${item.sku}`, fontSize: 8, bold: true, alignment: 'center', margin: [8, 2, 0, 0] }
+        ]
+      });
+    }
+
+    const bodyStack = [
+      { columns: headerCols, margin: [0, 0, 0, 10] },
+      { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 375, y2: 0, lineWidth: 1 }], margin: [0, 0, 0, 10] }
+    ];
+
+    if (Array.isArray(item.items) && item.items.length > 0) {
+      const headers = ['Группа', 'Наименование позиции', 'На 1 шт.'];
+      const widths = [72, '*', 48];
+      if (showBoxTotal) { headers.push('На короб'); widths.push(52); }
+
+      const rows = [
+        headers.map(h => ({ text: h, bold: true, fontSize: 9, fillColor: '#f1f5f9' })),
+        ...item.items.map(r => {
+          const perOne = Number(r.qty) || 1;
+          const rowCells = [
+            { text: detectGroup(r), fontSize: 8.5, color: '#475569' },
+            { text: String(r.name || ''), fontSize: 9 },
+            { text: `${perOne} шт.`, fontSize: 9, alignment: 'right' }
+          ];
+          if (showBoxTotal) rowCells.push({ text: `${perOne * boxQty} шт.`, fontSize: 9, bold: true, alignment: 'right' });
+          return rowCells;
+        })
+      ];
+      bodyStack.push({ text: 'Состав набора:', fontSize: 11, bold: true, margin: [0, 0, 0, 5] });
+      bodyStack.push({ table: { headerRows: 1, widths, body: rows }, layout: 'lightHorizontalLines', margin: [0, 0, 0, 14] });
+    } else if (item.format) {
+      bodyStack.push({ text: `Формат / Тип: ${item.format}`, fontSize: 11, margin: [0, 0, 0, 14] });
+    }
+
+    bodyStack.push({
+      columns: [
+        {
+          width: '*',
+          stack: [
+            { text: `В коробе: ${boxQty} шт.`, fontSize: 16, bold: true, margin: [0, 10, 0, 4] },
+            dateStr ? { text: `Дата упаковки: ${dateStr}`, fontSize: 10, color: '#475569' } : { text: '' }
+          ]
+        },
+        {
+          width: 95,
+          stack: [
+            { image: cardQr, width: 76, height: 76, alignment: 'right' },
+            { text: 'Состав и фото онлайн', fontSize: 7.5, color: '#475569', alignment: 'right', margin: [0, 2, 0, 0] }
+          ]
+        }
+      ]
+    });
+    return bodyStack;
+  }
+
+  function generateLabelPdf(mode) {
+    if (!labelTargetItem) return;
+    if (typeof pdfMake === 'undefined' || typeof qrcode === 'undefined') {
+      alert('Библиотеки печати ещё загружаются. Попробуйте через секунду.');
+      return;
+    }
+
+    const boxQty = Math.max(1, parseInt(document.getElementById('labelBoxQty').value, 10) || 1);
+    const copies = Math.min(200, Math.max(1, parseInt(document.getElementById('labelCopies').value, 10) || 1));
+    const showDate = document.getElementById('labelShowDate').checked;
+    const showBoxTotal = document.getElementById('labelShowBoxTotal').checked;
+    const dateStr = showDate ? new Date().toLocaleDateString('ru-RU') : '';
+
+    const cardQr = makeQrDataUrl(getCardDirectUrl(labelTargetItem));
+    const skuClean = String(labelTargetItem.sku || '').trim();
+    const wmsQr = (currentLabelFormat === 'A5' && skuClean) ? makeQrDataUrl(`#${skuClean}`) : null;
+
+    const content = [];
+    for (let i = 0; i < copies; i++) {
+      const pageNodes = currentLabelFormat === '58x60'
+        ? build58x60Page(labelTargetItem, boxQty, dateStr, cardQr)
+        : buildA5Page(labelTargetItem, boxQty, dateStr, cardQr, wmsQr, showBoxTotal);
+      if (i > 0) pageNodes[0].pageBreak = 'before';
+      content.push(...pageNodes);
+    }
+
+    const docDef = currentLabelFormat === '58x60'
+      ? { pageSize: { width: 164.4, height: 170.1 }, pageMargins:, content }
+      : { pageSize: 'A5', pageMargins:, content };
+
+    const safeSku = skuClean || `id-${labelTargetItem.id}`;
+    const fileName = `label_${currentLabelFormat}_${safeSku}.pdf`;
+    const pdfDoc = pdfMake.createPdf(docDef);
+
+    if (mode === 'share' && navigator.share) {
+      pdfDoc.getBlob(async (blob) => {
+        const file = new File([blob], fileName, { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], title: fileName }); return; } catch (_) {}
+        }
+        pdfDoc.download(fileName);
+      });
+    } else {
+      pdfDoc.download(fileName);
+    }
   }
 
   init();
