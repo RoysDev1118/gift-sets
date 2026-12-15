@@ -20,6 +20,7 @@
     v3.0.3 - Увеличена высота окна предпросмотра фото в карточке до 280px и включен показ снимков целиком без обрезки (object-fit: contain)
     v3.1.0 - Интерактивный лайтбокс (Pan & Zoom), прямые ссылки на карточки (#sets-<id>), генерация этикеток в PDF (58x60 мм и А5 для WMS)
     v3.1.1 - Уплотнена вёрстка этикетки А5 от обрезания нижнего QR, заменён выбор формата РИМ на select со свободным вводом
+    v3.1.2 - Разделены кнопки «Печать» (диалог принтера), «Поделиться» и «Скачать PDF» в окне этикеток
   -->
   <meta name="theme-color" content="#1a4b84" />
   <meta name="description" content="Каталог подарочных наборов, рекламных и сопутствующих материалов" />
@@ -1094,15 +1095,18 @@
       <span>Столбец «Итого на короб» в таблице А5</span>
     </label>
 
-    <div style="display:flex; gap:8px; margin-top:14px;">
-      <button type="button" class="submit-btn" style="background:#475569; margin-top:0;" onclick="generateLabelPdf('download')">Скачать PDF</button>
-      <button type="button" class="submit-btn btn-label-print" style="margin-top:0;" onclick="generateLabelPdf('share')">Печать / Поделиться</button>
+    <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
+      <button type="button" class="submit-btn btn-label-print" style="margin-top:0;" onclick="generateLabelPdf('print')">🖨️ Печать</button>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button type="button" class="submit-btn" style="background:#0284c7; margin-top:0;" onclick="generateLabelPdf('share')">📤 Поделиться</button>
+        <button type="button" class="submit-btn" style="background:#475569; margin-top:0;" onclick="generateLabelPdf('download')">📥 Скачать PDF</button>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
-  const APP_VERSION = 'v3.1.1';
+   const APP_VERSION = 'v3.1.2';
 
   // ВСТАВЬТЕ ВАШИ ДАННЫЕ SUPABASE НИЖЕ:
   const SUPABASE_URL = 'https://wpqbevoyunmsjnnpgous.supabase.co';
@@ -2147,14 +2151,21 @@
     const fileName = `label_${currentLabelFormat}_${safeSku}.pdf`;
     const pdfDoc = pdfMake.createPdf(docDef);
 
-    if (mode === 'share' && navigator.share) {
-      pdfDoc.getBlob(async (blob) => {
-        const file = new File([blob], fileName, { type: 'application/pdf' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file], title: fileName }); return; } catch (_) {}
-        }
+    if (mode === 'print') {
+      pdfDoc.print();
+    } else if (mode === 'share') {
+      if (navigator.share) {
+        pdfDoc.getBlob(async (blob) => {
+          const file = new File([blob], fileName, { type: 'application/pdf' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try { await navigator.share({ files: [file], title: fileName }); return; } catch (_) {}
+          }
+          pdfDoc.download(fileName);
+        });
+      } else {
+        alert('Функция «Поделиться» не поддерживается этим браузером. Файл будет скачан.');
         pdfDoc.download(fileName);
-      });
+      }
     } else {
       pdfDoc.download(fileName);
     }
