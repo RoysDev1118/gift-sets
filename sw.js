@@ -1,9 +1,12 @@
-const CACHE_NAME = 'promo-plus-v3.1.0';
+const CACHE_NAME = 'promo-plus-v3.1.1';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon.png'
+  './icon.png',
+  'https://jsdelivr.net',
+  'https://jsdelivr.net',
+  'https://jsdelivr.net'
 ];
 
 self.addEventListener('install', (event) => {
