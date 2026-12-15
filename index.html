@@ -1100,7 +1100,7 @@
 </div>
 
 <script>
-  const APP_VERSION = 'v3.0.3';
+  const APP_VERSION = 'v3.1.0';
 
   // ВСТАВЬТЕ ВАШИ ДАННЫЕ SUPABASE НИЖЕ:
   const SUPABASE_URL = 'https://wpqbevoyunmsjnnpgous.supabase.co';
@@ -1920,7 +1920,8 @@
 
   function makeQrDataUrl(text) {
     const qr = qrcode(0, 'M');
-    qr.addData(text);
+    const utf8Bytes = unescape(encodeURIComponent(String(text)));
+    qr.addData(utf8Bytes, 'Byte');
     qr.make();
     const count = qr.getModuleCount();
     const scale = 8;
