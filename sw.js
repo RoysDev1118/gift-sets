@@ -1,4 +1,4 @@
-const CACHE_NAME = 'promo-plus-v3.0.3';
+const CACHE_NAME = 'promo-plus-v3.1.0';
 const ASSETS = [
   './',
   './index.html',
