@@ -1037,17 +1037,17 @@ function buildA5Page(item, totalQty, dateStr, cardQr, wmsQr) {
   bodyStack.push({
     columns: [
       {
-        width: '*',
+        width: 90,
         stack: [
-          { text: `Всего: ${totalQty} шт.`, fontSize: 18, bold: true, margin: [0, 2, 0, 3] },
-          dateStr ? { text: `Дата упаковки: ${dateStr}`, fontSize: 9.5, color: '#475569' } : { text: '' }
+          { image: cardQr, width: bottomQrSize, height: bottomQrSize, alignment: 'left' },
+          { text: 'Состав и фото онлайн', fontSize: 7, color: '#475569', alignment: 'left', margin: [0, 2, 0, 0] }
         ]
       },
       {
-        width: 90,
+        width: '*',
         stack: [
-          { image: cardQr, width: bottomQrSize, height: bottomQrSize, alignment: 'right' },
-          { text: 'Состав и фото онлайн', fontSize: 7, color: '#475569', alignment: 'right', margin: [0, 2, 0, 0] }
+          { text: `Всего: ${totalQty} шт.`, fontSize: 18, bold: true, alignment: 'right', margin: [0, 2, 0, 3] },
+          dateStr ? { text: `Дата упаковки: ${dateStr}`, fontSize: 9.5, color: '#475569', alignment: 'right' } : { text: '' }
         ]
       }
     ]
