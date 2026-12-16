@@ -1,7 +1,9 @@
-const CACHE_NAME = 'promo-plus-v3.1.2';
+const CACHE_NAME = 'promo-plus-v3.2.0';
 const ASSETS = [
   './',
   './index.html',
+  './style.css',
+  './app.js',
   './manifest.json',
   './icon.png',
   'https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js',
